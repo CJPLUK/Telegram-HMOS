@@ -669,6 +669,18 @@ public class ChatListPage {
                         "[ChatListPage] stale projection skipped generation=${snapshot.generation}, reason=${snapshot.reason}, applied=${this._lastAppliedProjectionGeneration}")
                     return
                 }
+                // 本页 VM 在这份快照之后又发布过：那次发布已把 VM 当时的列表整体写进投影，
+                // 这份更早的快照只可能更旧。主线程繁忙时它会排在 VM 的发布之后才轮到（冷启动
+                // 真机：initialDialogs 发布为 generation=8 之后才应用 generation=6 的本地缓存
+                // 快照），采纳它会把 VM 列表倒回旧值，再被随后的 dialogFilters / initialArchive
+                // 当作最新内容发布出去 —— 表现为冷启动无头像、首次登录骨架屏不消失。
+                // VM 自己那次及之后的快照仍会按序到达并应用。
+                let ownPublished = this.viewModel.lastOwnPublishGeneration()
+                if (snapshot.generation < ownPublished) {
+                    Hilog.info(0, "CjTelegram",
+                        "[ChatListPage] superseded projection skipped generation=${snapshot.generation}, reason=${snapshot.reason}, ownPublished=${ownPublished}")
+                    return
+                }
                 this._lastAppliedProjectionGeneration = snapshot.generation
                 this.viewModel.adoptProjectedChats(snapshot.chats)
                 this.viewModel.isLoading = snapshot.isLoading

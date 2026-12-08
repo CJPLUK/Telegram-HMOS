@@ -232,7 +232,7 @@ public class ChatListViewModel {
         } else {
             current.dialogFilters
         }
-        projection.publish(
+        this._lastOwnPublishGeneration = projection.publishWithGeneration(
             chatsToPublish,
             this.isLoading,
             filtersToPublish,
@@ -240,6 +240,18 @@ public class ChatListViewModel {
             this.hasActiveProxy,
             reason
         )
+    }
+
+    // 本 VM 最近一次向投影发布得到的 generation。publishCurrentChatList 按约定在 UI 线程调用，
+    // 页面也只在 UI 线程读它。
+    private var _lastOwnPublishGeneration: Int64 = 0
+
+    /**
+     * 本 VM 最近一次发布的 generation。页面据此丢弃更早的快照：那次发布已把本 VM 当时的
+     * 列表整体写进投影，早于它的快照内容必然不比本 VM 新。
+     */
+    public func lastOwnPublishGeneration(): Int64 {
+        return this._lastOwnPublishGeneration
     }
     
     /**

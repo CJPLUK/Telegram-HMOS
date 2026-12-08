@@ -413,6 +413,17 @@ public class ChatListProjection {
     public func publish(chats: ArrayList<Chat>, isLoading: Bool,
         dialogFilters: ArrayList<ChatFolder>, connectionStatus: String,
         hasActiveProxy: Bool, reason: String): Unit {
+        let _ = this.publishWithGeneration(chats, isLoading, dialogFilters, connectionStatus,
+            hasActiveProxy, reason)
+    }
+
+    /**
+     * 与 publish 相同，并返回本次发布得到的 generation。发布者据此识别"早于自己这次发布"
+     * 的快照：这些快照的内容已被本次发布整体取代，再采纳只会把发布者的状态倒回旧值。
+     */
+    public func publishWithGeneration(chats: ArrayList<Chat>, isLoading: Bool,
+        dialogFilters: ArrayList<ChatFolder>, connectionStatus: String,
+        hasActiveProxy: Bool, reason: String): Int64 {
         var snapshot: ChatListProjectionSnapshot
         synchronized(this._monitor) {
             this._generation += 1
@@ -443,5 +454,6 @@ public class ChatListProjection {
         }
         Hilog.info(0, "CjTelegram",
             "[ChatListProjection] publish generation=${snapshot.generation}, chats=${snapshot.chats.size}, reason=${reason}")
+        return snapshot.generation
     }
 }
