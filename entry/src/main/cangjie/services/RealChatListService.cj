@@ -412,6 +412,7 @@ public class RealChatListService {
                 if (avatarPath.size > 0) {
                     chat.avatarLocalPath = avatarPath
                 }
+                chat.avatarPhotoId = if (user.hasPhoto) { user.photoId } else { 0 }
             } else {
                 chat.id = peerId
                 chat.isGroup = false
@@ -443,6 +444,7 @@ public class RealChatListService {
                 chat.isChannel = false
                 chat.participantsCount = Int64(chatInfo.participantsCount)
                 chat.avatarLocalPath = getUserPhotoService().getChatPhotoPath(peerId)
+                chat.avatarPhotoId = if (chatInfo.hasPhoto) { chatInfo.photoId } else { 0 }
             } else {
                 chat.id = peerId
                 chat.name = "Chat ${peerId}"
@@ -462,6 +464,7 @@ public class RealChatListService {
                 chat.isVerified = chatInfo.isVerified
                 chat.participantsCount = Int64(chatInfo.participantsCount)
                 chat.avatarLocalPath = getUserPhotoService().getChatPhotoPath(peerId)
+                chat.avatarPhotoId = if (chatInfo.hasPhoto) { chatInfo.photoId } else { 0 }
             } else {
                 chat.id = peerId
                 chat.name = "Channel ${peerId}"

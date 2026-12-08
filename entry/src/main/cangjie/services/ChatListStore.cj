@@ -163,7 +163,8 @@ public class ChatListStore {
      * - 每个 IntermediateChatListItem.toChat() 回填本落盘项承载的字段
      *   （id / lastMessageTimestamp / unreadCount / isPinned / isMuted）以及显示字段
      *   （name / lastMessage / avatarText / draftText / username / isGroup / isChannel /
-     *   isMegagroup，P2-288d 起持久化）。离线会话列表条目因此能直接显示名字 + 预览 + 头像文字。
+     *   isMegagroup，P2-288d 起持久化）以及头像、认证 / bot 标记、顶部消息类型与已读状态等
+     *   行内其余显示字段。离线会话列表条目因此首帧即与联网后的行一致。
      *   本地优先读用于"离线时可看到可用的会话列表"，UI 一旦联网刷新即被网络权威数据整体替换。
      *
      * DB 不可用 / 异常 → 返回空（调用方回退网络）。
@@ -185,10 +186,24 @@ public class ChatListStore {
         }
         try {
             let items = this.chatListTable.listChats(limit)
+            var withAvatar: Int64 = 0
             for (item in items) {
-                result.add(item.toChat())
+                let chat = item.toChat()
+                // 与联网行同一口径生成 time：它是 ChatEntry 渲染指纹的一部分，缓存行留空会让
+                // 网络数据到达时每一行的 key 都变化、整行销毁重建（头像重新解码，闪一下）。
+                if (chat.lastMessageTimestamp > 0) {
+                    chat.time = formatTimestamp(chat.lastMessageTimestamp)
+                }
+                // 落盘的头像路径可能已失效（清缓存）或只是缩略图（大图之后才下载完）：
+                // 读出时按磁盘现状确定，不把失效路径交给界面。
+                if (chat.avatarLocalPath.size > 0 || chat.avatarPhotoId != 0) {
+                    chat.avatarLocalPath = resolveStoredAvatarPath(
+                        chat.peerType, chat.id, chat.avatarPhotoId, chat.avatarLocalPath)
+                    if (chat.avatarLocalPath.size > 0) { withAvatar += 1 }
+                }
+                result.add(chat)
             }
-            Hilog.info(0, "CjTelegram", "[ChatListStore] local hit ${result.size} chats (limit=${limit})")
+            Hilog.info(0, "CjTelegram", "[ChatListStore] local hit ${result.size} chats (limit=${limit}, avatars=${withAvatar})")
         } catch (e: Exception) {
             Hilog.error(0, "CjTelegram", "[ChatListStore] loadLocalChats failed: ${e}")
             return ArrayList<Chat>()

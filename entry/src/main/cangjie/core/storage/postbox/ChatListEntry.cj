@@ -59,6 +59,27 @@ public class IntermediateChatListItem {
     public var isChannel: Bool           // 是否频道（Chat.isChannel）
     public var isMegagroup: Bool         // 是否超级群（Chat.isMegagroup）
 
+    // ---- 行内其余显示字段：冷启动 / 离线时首帧即与联网后的行一致 ----
+    // 对位 iOS：ChatListViewState.sample 读行时从 PeerTable / MessageHistoryTable /
+    // MessageHistoryReadStateTable 取 peer（头像引用、认证标志）、顶部消息与已读状态。本工程的
+    // 会话行是拍平的一份，这些字段随行落盘。旧库无对应 key 时回落 Chat 的默认值，行为同旧版。
+    public var avatarLocalPath: String = ""       // 头像路径（file:// 大图或 data: 缩略图）
+    public var avatarPhotoId: Int64 = 0           // 头像 photo id，用于在磁盘头像缓存里找大图
+    public var isVerified: Bool = false
+    public var isBot: Bool = false
+    public var botHasMainApp: Bool = false
+    public var isSavedMessages: Bool = false
+    public var isDeletedAccount: Bool = false
+    public var lastMessageType: String = "text"
+    public var lastMessageSenderName: String = ""
+    public var lastMessageViews: Int64 = 0
+    public var lastMessageOutgoing: Bool = false
+    public var lastMessageRead: Bool = true
+    public var isMarkedUnread: Bool = false
+    public var mentionCount: Int64 = 0
+    public var unreadReactionsCount: Int64 = 0
+    public var participantsCount: Int64 = 0
+
     // ---- flags 位定义 ----
     public static let FLAG_ARCHIVED: Int32 = 1     // 1 << 0
     public static let FLAG_MUTED: Int32 = 2        // 1 << 1
@@ -134,6 +155,23 @@ public class IntermediateChatListItem {
         encoder.encodeBool(this.isGroup, key: "ig")
         encoder.encodeBool(this.isChannel, key: "ic")
         encoder.encodeBool(this.isMegagroup, key: "im")
+        // ---- 其余显示字段 ----
+        encoder.encodeString(this.avatarLocalPath, key: "ap")
+        encoder.encodeInt64(this.avatarPhotoId, key: "pi")
+        encoder.encodeBool(this.isVerified, key: "vf")
+        encoder.encodeBool(this.isBot, key: "bt")
+        encoder.encodeBool(this.botHasMainApp, key: "bm")
+        encoder.encodeBool(this.isSavedMessages, key: "sm")
+        encoder.encodeBool(this.isDeletedAccount, key: "da")
+        encoder.encodeString(this.lastMessageType, key: "lt")
+        encoder.encodeString(this.lastMessageSenderName, key: "ls")
+        encoder.encodeInt64(this.lastMessageViews, key: "lv")
+        encoder.encodeBool(this.lastMessageOutgoing, key: "lo")
+        encoder.encodeBool(this.lastMessageRead, key: "lr")
+        encoder.encodeBool(this.isMarkedUnread, key: "mu")
+        encoder.encodeInt64(this.mentionCount, key: "mc")
+        encoder.encodeInt64(this.unreadReactionsCount, key: "rc")
+        encoder.encodeInt64(this.participantsCount, key: "pc")
     }
 
     /**
@@ -166,7 +204,7 @@ public class IntermediateChatListItem {
         } else {
             PeerKey.USER
         }
-        return IntermediateChatListItem(
+        let item = IntermediateChatListItem(
             peerId: peerId,
             peerType: peerType,
             topMessageId: topMessageId,
@@ -183,6 +221,24 @@ public class IntermediateChatListItem {
             isChannel: isChannel,
             isMegagroup: isMegagroup
         )
+        // 其余显示字段：旧库无这些 key 时回落的值与 models.Chat 的字段默认值一致。
+        item.avatarLocalPath = decoder.decodeString("ap", orElse: "")
+        item.avatarPhotoId = decoder.decodeInt64("pi", orElse: 0)
+        item.isVerified = decoder.decodeBool("vf", orElse: false)
+        item.isBot = decoder.decodeBool("bt", orElse: false)
+        item.botHasMainApp = decoder.decodeBool("bm", orElse: false)
+        item.isSavedMessages = decoder.decodeBool("sm", orElse: false)
+        item.isDeletedAccount = decoder.decodeBool("da", orElse: false)
+        item.lastMessageType = decoder.decodeString("lt", orElse: "text")
+        item.lastMessageSenderName = decoder.decodeString("ls", orElse: "")
+        item.lastMessageViews = decoder.decodeInt64("lv", orElse: 0)
+        item.lastMessageOutgoing = decoder.decodeBool("lo", orElse: false)
+        item.lastMessageRead = decoder.decodeBool("lr", orElse: true)
+        item.isMarkedUnread = decoder.decodeBool("mu", orElse: false)
+        item.mentionCount = decoder.decodeInt64("mc", orElse: 0)
+        item.unreadReactionsCount = decoder.decodeInt64("rc", orElse: 0)
+        item.participantsCount = decoder.decodeInt64("pc", orElse: 0)
+        return item
     }
 
     /**
@@ -221,7 +277,7 @@ public class IntermediateChatListItem {
         if (chat.isMuted) {
             flags |= IntermediateChatListItem.FLAG_MUTED
         }
-        return IntermediateChatListItem(
+        let item = IntermediateChatListItem(
             peerId: chat.id,
             peerType: chat.peerType,
             topMessageId: 0,
@@ -238,11 +294,28 @@ public class IntermediateChatListItem {
             isChannel: chat.isChannel,
             isMegagroup: chat.isMegagroup
         )
+        item.avatarLocalPath = chat.avatarLocalPath
+        item.avatarPhotoId = chat.avatarPhotoId
+        item.isVerified = chat.isVerified
+        item.isBot = chat.isBot
+        item.botHasMainApp = chat.botHasMainApp
+        item.isSavedMessages = chat.isSavedMessages
+        item.isDeletedAccount = chat.isDeletedAccount
+        item.lastMessageType = chat.lastMessageType
+        item.lastMessageSenderName = chat.lastMessageSenderName
+        item.lastMessageViews = chat.lastMessageViews
+        item.lastMessageOutgoing = chat.lastMessageOutgoing
+        item.lastMessageRead = chat.lastMessageRead
+        item.isMarkedUnread = chat.isMarkedUnread
+        item.mentionCount = chat.mentionCount
+        item.unreadReactionsCount = chat.unreadReactionsCount
+        item.participantsCount = chat.participantsCount
+        return item
     }
 
     /**
-     * IntermediateChatListItem -> Chat（只回填本落盘项承载的核心字段；
-     * 其余 Chat 字段保持默认，因落盘项有意只持久化核心子集）。
+     * IntermediateChatListItem -> Chat（回填本落盘项承载的字段；未落盘的 Chat 字段
+     * —— 在线状态、Premium / emoji status 等 —— 保持默认）。
      */
     public func toChat(): Chat {
         let chat = Chat()
@@ -261,6 +334,24 @@ public class IntermediateChatListItem {
         chat.isGroup = this.isGroup
         chat.isChannel = this.isChannel
         chat.isMegagroup = this.isMegagroup
+        // ---- 其余显示字段。avatarLocalPath 原样回填；文件是否仍在由 ChatListStore 读出时核对。
+        //      在线状态（isOnline）不落盘：它随时变化，离线展示旧值比不展示更糟。 ----
+        chat.avatarLocalPath = this.avatarLocalPath
+        chat.avatarPhotoId = this.avatarPhotoId
+        chat.isVerified = this.isVerified
+        chat.isBot = this.isBot
+        chat.botHasMainApp = this.botHasMainApp
+        chat.isSavedMessages = this.isSavedMessages
+        chat.isDeletedAccount = this.isDeletedAccount
+        chat.lastMessageType = this.lastMessageType
+        chat.lastMessageSenderName = this.lastMessageSenderName
+        chat.lastMessageViews = this.lastMessageViews
+        chat.lastMessageOutgoing = this.lastMessageOutgoing
+        chat.lastMessageRead = this.lastMessageRead
+        chat.isMarkedUnread = this.isMarkedUnread
+        chat.mentionCount = this.mentionCount
+        chat.unreadReactionsCount = this.unreadReactionsCount
+        chat.participantsCount = this.participantsCount
         return chat
     }
 

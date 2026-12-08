@@ -46,6 +46,9 @@ public class Chat {
 
     // ==================== Phase L: 真实头像字段 ====================
     public var avatarLocalPath: String = ""
+    // 当前头像的 photo id（0 = 无头像 / 未知）。随会话行落盘，冷启动时凭它在磁盘头像缓存里
+    // 找到已下载的大图，对位 iOS TelegramUser.photo 随 peer 存入 Postbox。
+    public var avatarPhotoId: Int64 = 0
 
     // ==================== P2-100/105/106: iOS 保真度对齐字段 ====================
     // P2-105: 未读提及数（@badge）
@@ -109,6 +112,7 @@ public class Chat {
         result.lastMessageRead = this.lastMessageRead
         result.lastMessageTimestamp = this.lastMessageTimestamp
         result.avatarLocalPath = this.avatarLocalPath
+        result.avatarPhotoId = this.avatarPhotoId
         result.mentionCount = this.mentionCount
         result.unreadReactionsCount = this.unreadReactionsCount
         result.lastMessageSenderName = this.lastMessageSenderName

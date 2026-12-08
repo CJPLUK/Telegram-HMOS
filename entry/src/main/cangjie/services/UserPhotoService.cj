@@ -467,6 +467,38 @@ public class UserPhotoService {
     }
 }
 
+/**
+ * 冷启动 / 离线时为落盘的会话行确定头像路径，不触网、不读写本服务的内存缓存。
+ *
+ * 对位 iOS PeerAvatar.peerAvatarImageData / DirectMediaImageCache.getAvatarImageSynchronous 的
+ * 顺序：磁盘上已有的头像文件 → 内联缩略图 → 无图（调用方显示首字母）。
+ *   1. 落盘路径是 file:// 且文件仍在 → 原样使用。
+ *   2. 否则凭 photoId 在磁盘头像缓存里找大图（落盘时只有缩略图、之后才下载完成的情况）。
+ *   3. 否则落盘路径是 data: 缩略图（或其它非文件形式）→ 原样使用。
+ *   4. 落盘路径是 file:// 但文件已不在（清缓存）→ 空串，调用方显示首字母。
+ */
+public func resolveStoredAvatarPath(peerType: String, peerId: Int64, photoId: Int64, storedPath: String): String {
+    if (storedPath.startsWith("file://")) {
+        let filePath = storedPath[7..storedPath.size]
+        try {
+            if (FileIo.access(filePath) && FileIo.stat(filePath).size > 100) {
+                return storedPath
+            }
+        } catch (_e: Exception) {}
+    }
+    if (photoId != 0) {
+        let diskUrl = if (peerType == "user") {
+            loadFullPhotoFromDisk(peerId, photoId)
+        } else {
+            loadPeerPhotoFromDisk("chat", peerId, photoId)
+        }
+        if (diskUrl.size > 0) { return diskUrl }
+    }
+    // 失效的 file:// 路径不交给界面；data: 缩略图及其它形式的路径原样保留。
+    if (storedPath.startsWith("file://")) { return "" }
+    return storedPath
+}
+
 func getAvatarFullDir(): String {
     let filesDir = getAppFilesDir()
     if (filesDir.size == 0) { return "" }
