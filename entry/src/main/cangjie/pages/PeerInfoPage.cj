@@ -12,6 +12,7 @@ import ohos_app_cangjie_entry.components.*
 import ohos_app_cangjie_entry.utils.{secretChatKeyColorGridFromBytes, secretChatKeyEmojiFingerprint}
 import ohos_app_cangjie_entry.bindings.KeyColorGrid
 import ohos_app_cangjie_entry.router.*
+import ohos_app_cangjie_entry.interop.*
 import ohos.resource.__GenerateResource__
 import std.collection.ArrayList
 import std.collection.HashMap
@@ -58,6 +59,36 @@ import ohos_app_cangjie_entry.core.storage.{PresentationSnapshot, currentPresent
  * 架构约束（S-005）：build/Builder 内不能有 let/var。
  * 架构约束（S-006）：Length 参数用 .vp/.percent，不裸整数。
  */
+// System back: PeerInfoPage.ets onBackPressed dispatches peerInfoPage.backPressed synchronously.
+// While a viewer opened from a shared-media pane is up this page closes it and calls
+// peerInfo.backHandled back, so ArkTS keeps the page on the stack; otherwise it pops as before.
+private let PEER_INFO_BACK_EVENT: String = "peerInfoPage.backPressed"
+private let PEER_INFO_BACK_HANDLED: String = "peerInfo.backHandled"
+private var g_peerInfoBackSubscribed: Bool = false
+private var g_peerInfoBackHandler: Option<() -> Bool> = None
+private var g_peerInfoBackGeneration: Int64 = 0
+
+func registerPeerInfoBackHandler(handler: () -> Bool): Int64 {
+    if (!g_peerInfoBackSubscribed) {
+        g_peerInfoBackSubscribed = true
+        subscribe(PEER_INFO_BACK_EVENT, { _p: String =>
+            match (g_peerInfoBackHandler) {
+                case Some(h) => if (h()) { callArk(PEER_INFO_BACK_HANDLED, "{}") }
+                case None => ()
+            }
+        })
+    }
+    g_peerInfoBackGeneration += 1
+    g_peerInfoBackHandler = Some(handler)
+    return g_peerInfoBackGeneration
+}
+
+func unregisterPeerInfoBackHandler(generation: Int64): Unit {
+    if (generation != 0 && generation == g_peerInfoBackGeneration) {
+        g_peerInfoBackHandler = None
+    }
+}
+
 // 混合嵌入页没有 onPageShow：加人等子页改完数据后通过本回调让资料页重新拉取成员。
 private var _peerInfoRefreshHandler: Option<() -> Unit> = None
 
@@ -156,6 +187,19 @@ public class PeerInfoPage {
     private var memberRowHeight: HashMap<Int64, Float64> = HashMap<Int64, Float64>()
     @State var memberMenuTop: Float64 = 0.0
     @State var pageHeightVp: Float64 = 0.0
+    // Inline shared-media panes (ProfileSharedMediaPanes): the selected tab, the paging tick bumped
+    // when the page scroll reaches its end, and the full-screen viewers for items opened from a pane.
+    @State var selectedPaneTab: String = ""
+    @State var paneLoadMoreTick: Int64 = 0
+    @State var showPaneImageViewer: Bool = false
+    @State var paneViewerImages: ArrayList<ImageItem> = ArrayList<ImageItem>()
+    @State var paneViewerIndex: Int64 = 0
+    @State var showPaneVideoPlayer: Bool = false
+    @State var paneVideoData: VideoData = VideoData()
+    @State var showPaneGif: Bool = false
+    @State var paneGifPath: String = ""
+    @State var paneGifIsVideo: Bool = true
+    private var _backHandlerGeneration: Int64 = 0
     private var memberPressGeneration: Int64 = 0
     private var memberPressActive: Bool = false
     private var memberPressX: Float64 = 0.0
@@ -471,8 +515,31 @@ public class PeerInfoPage {
         routerPush("ChatRoomPage", this.linkedChatTitle)
     }
 
-    private func openSharedMediaTab(tab: Int64): Unit {
-        routerPush("SharedMediaPage", "${this.peerType}:${this.peerId}:${tab}")
+    /** System back closes a viewer opened from a shared-media pane before the page is popped. */
+    private func handleSystemBack(): Bool {
+        if (this.showPaneImageViewer) {
+            this.showPaneImageViewer = false
+            return true
+        }
+        if (this.showPaneVideoPlayer) {
+            this.showPaneVideoPlayer = false
+            return true
+        }
+        if (this.showPaneGif) {
+            this.showPaneGif = false
+            return true
+        }
+        return false
+    }
+
+    /**
+     * iOS gives the pane container the height of the screen, so the tab strip can be scrolled up to
+     * the top and stays put when a shorter pane is selected. 8 = the gap left under the status bar.
+     */
+    private func paneAreaMinHeightVp(): Float64 {
+        if (this.selectedPaneTab.isEmpty() || this.pageHeightVp <= 0.0) { return 0.0 }
+        let h = this.pageHeightVp - getSafeAreaTop() - getSafeAreaBottom() - 8.0
+        return if (h > 0.0) { h } else { 0.0 }
     }
 
     private func showsDiscussButton(): Bool {
@@ -1882,6 +1949,7 @@ public class PeerInfoPage {
             .height(100.percent)
             .backgroundColor(this.presentation.backgroundColor)
             .padding(top: getSafeAreaTop(), bottom: getSafeAreaBottom())
+            .onReachEnd({ => this.paneLoadMoreTick += 1 })
 
             if (this.showMoreMenu) {
                 if (this.isGroupLayout()) {
@@ -1917,10 +1985,29 @@ public class PeerInfoPage {
             if (this.showAutoDeleteConfirm) { this.autoDeleteDialog() }
             if (this.showAutoDeleteCustom) { this.autoDeleteCustomSheet() }
             if (this.showPeerReport) { this.peerReportDialog() }
+            // Viewers for the inline shared-media panes
+            if (this.showPaneImageViewer) {
+                ImageViewer(
+                    images: this.paneViewerImages,
+                    initialIndex: this.paneViewerIndex,
+                    onClose: { => this.showPaneImageViewer = false }
+                )
+            }
+            if (this.showPaneVideoPlayer) {
+                VideoPlayer(
+                    video: this.paneVideoData,
+                    onClose: { => this.showPaneVideoPlayer = false }
+                )
+            }
+            if (this.showPaneGif) { this.paneGifOverlay() }
             if (this.showToast) { this.toastOverlay() }
         }
         .onAreaChange({ _: Area, newArea: Area => this.pageHeightVp = newArea.height.value })
-        .onAppear({ => this.ensureLoaded() })
+        .onAppear({ =>
+            this.ensureLoaded()
+            this._backHandlerGeneration = registerPeerInfoBackHandler({ => this.handleSystemBack() })
+        })
+        .onDisAppear({ => unregisterPeerInfoBackHandler(this._backHandlerGeneration) })
     }
 
 
@@ -2103,8 +2190,8 @@ public class PeerInfoPage {
             .onClick({ _ => this.openShareSheet("https://t.me/${this.username}") })
         }
 
-        // 成员卡：[Settings] + Add Members + 成员行
-        if (this.canViewParticipants || (this.peerType == "channel" && this.canManageGroup())) {
+        // Action card: [Settings] + Add Members. The member rows live in the Members pane below.
+        if (this.canManageGroup() && !this.isLeft) {
             Column {
                 if (this.peerType == "channel" && !this.isLeft && this.canManageGroup()) {
                     this.profileActionRow("Settings", false, { => routerPush("GroupDetailsPage", "") })
@@ -2126,7 +2213,45 @@ public class PeerInfoPage {
                     .alignItems(VerticalAlign.Center)
                     .onClick({ _ => this.doAddMembers() })
                 }
-                if (this.canViewParticipants) {
+            }
+            .width(92.percent)
+            .backgroundColor(this.presentation.cardColor)
+            .margin(top: 12)
+            .borderRadius(14)
+            .clip(true)
+        }
+
+        // iOS PeerInfoPaneContainerNode: one tab per category that has content (Members first, then
+        // Media, Files, Audio, Voice, Links, GIFs), and the selected category is laid out here.
+        // ProfileSharedMediaPanes owns the tabs and the media panes; the Members pane is ours.
+        Column {
+            ProfileSharedMediaPanes(
+                themed: true,
+                peerType: this.peerType,
+                peerId: this.peerId,
+                hasMembers: this.canViewParticipants,
+                hasGroups: false,
+                loadMoreTick: this.paneLoadMoreTick,
+                onTabChanged: { key: String => this.selectedPaneTab = key },
+                onOpenImages: { images: ArrayList<ImageItem>, index: Int64 =>
+                    this.paneViewerImages = images
+                    this.paneViewerIndex = index
+                    this.showPaneImageViewer = true
+                },
+                onOpenVideo: { video: VideoData =>
+                    this.paneVideoData = video
+                    this.showPaneVideoPlayer = true
+                },
+                onOpenGif: { path: String, isVideo: Bool =>
+                    this.paneGifPath = path
+                    this.paneGifIsVideo = isVideo
+                    this.showPaneGif = true
+                },
+                onToast: { msg: String => this.showToastMsg(msg) }
+            )
+
+            if (this.selectedPaneTab == PROFILE_PANE_MEMBERS && this.canViewParticipants) {
+                Column {
                     ForEach(this.groupMembers, itemGenerator: { m: MemberInfo, _idx: Int64 =>
                         this.groupMemberRow(m)
                     }, keyGeneratorFunc: { m: MemberInfo, _idx: Int64 => "member_${m.userId}_${m.rank}_${m.isAdmin}" })
@@ -2140,46 +2265,39 @@ public class PeerInfoPage {
                             .onClick({ _ => routerPush("GroupMembersPage", "") })
                     }
                 }
+                .width(100.percent)
+                .backgroundColor(this.presentation.cardColor)
             }
-            .width(92.percent)
-            .backgroundColor(this.presentation.cardColor)
-            .margin(top: 12)
-            .borderRadius(14)
-            .clip(true)
         }
-
-        // 页签条（iOS PeerInfoPaneContainerNode：Members / Media / Files / Links / Voice / Audio / GIFs）。
-        // 媒体类页签打开 SharedMediaPage 的对应 tab（页面标题仍为 "Shared Media"），Members 打开成员页。
-        Row {
-            if (this.canViewParticipants) {
-                this.groupPanePill(trSource("Members"), { => routerPush("GroupMembersPage", "") })
-            }
-            this.groupPanePill(trSource("Media"), { => this.openSharedMediaTab(0) })
-            this.groupPanePill(trSource("Files"), { => this.openSharedMediaTab(1) })
-            this.groupPanePill(trSource("Links"), { => this.openSharedMediaTab(2) })
-            this.groupPanePill(trSource("Voice"), { => this.openSharedMediaTab(3) })
-            this.groupPanePill(trSource("Audio"), { => this.openSharedMediaTab(4) })
-            this.groupPanePill(trSource("GIFs"), { => this.openSharedMediaTab(5) })
-        }
-        .width(92.percent)
-        .padding(4)
-        .backgroundColor(this.presentation.cardColor)
-        .borderRadius(22)
-        .margin(top: 20)
+        .width(100.percent)
+        .constraintSize(minHeight: this.paneAreaMinHeightVp())
     }
 
+    /** A GIF opened from the GIFs pane, looped full screen: Telegram GIFs are silent mp4, real .gif files animate in Image. */
     @Builder
-    func groupPanePill(label: String, action: () -> Unit) {
-        Text(label)
-            .fontSize(13)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.presentation.textColor)
-            .maxLines(1)
-            .textAlign(TextAlign.Center)
-            .layoutWeight(1)
-            .height(36)
-            .borderRadius(18)
-            .onClick({ _ => action() })
+    func paneGifOverlay() {
+        Column {
+            if (this.paneGifIsVideo) {
+                Video(src: this.paneGifPath)
+                    .width(100.percent)
+                    .height(100.percent)
+                    .autoPlay(true)
+                    .loop(true)
+                    .muted(true)
+                    .controls(false)
+                    .objectFit(ImageFit.Contain)
+            } else {
+                Image(this.paneGifPath)
+                    .width(100.percent)
+                    .height(100.percent)
+                    .objectFit(ImageFit.Contain)
+            }
+        }
+        .width(100.percent)
+        .height(100.percent)
+        .backgroundColor(0xFF000000)
+        .justifyContent(FlexAlign.Center)
+        .onClick({ _ => this.showPaneGif = false })
     }
 
     @Builder
