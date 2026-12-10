@@ -5,6 +5,7 @@ import kit.PerformanceAnalysisKit.Hilog
 import std.collection.ArrayList
 import ohos.business_exception.BusinessException
 import ohos_app_cangjie_entry.bindings.*
+import ohos_app_cangjie_entry.interop.{callArkAsync, CONTACTS_PERMISSION_ON_SETTING}
 
 /**
  * buildSmsUri — 将电话号码列表构建为 smsto: URI
@@ -27,13 +28,13 @@ private func buildSmsUri(phoneNumbers: ArrayList<String>): String {
  *
  * 对应 Telegram-iOS ContactsHelper 上层调用封装。
  * 提供：
- * - 请求通讯录权限（READ_CONTACTS / WRITE_CONTACTS）
- * - 读取系统联系人（通过 ContactsHelperBinding.readSystemContacts）
- * - 同步 Telegram 联系人到系统通讯录
+ * - 请求通讯录读取权限（READ_CONTACTS）
+ * - 拉起系统短信应用发送邀请
  *
- * 复用 RealContactService 获取 Telegram 联系人，不创建新的联系人服务。
- * 置于 services 包以访问 getGlobalAbilityContext 和 getRealContactService，
- * 同时通过 bindings.ContactsHelperBinding 调用平台 DataShare API。
+ * 只读不写：本应用不申请 WRITE_CONTACTS，不向系统通讯录写入任何内容。
+ * 读取整本通讯录并上传匹配好友在 DeviceContactsSyncService.cj。
+ * 置于 services 包以访问 getGlobalAbilityContext，
+ * 同时通过 bindings.ContactsHelperBinding 调用平台 API。
  */
 
 private var _contactsHelperUtilsInstance: Option<ContactsHelperUtils> = None
@@ -59,7 +60,7 @@ public class ContactsHelperUtils {
     private var _binding: ContactsHelperBinding = getContactsHelperBinding()
 
     /**
-     * 请求通讯录权限（读 + 写）
+     * 请求通讯录读取权限
      * @param onResult 授权结果回调: true=已授权, false=用户拒绝
      */
     public func requestContactsPermission(onResult: (Bool) -> Unit): Unit {
@@ -67,10 +68,7 @@ public class ContactsHelperUtils {
             case Some(context) =>
                 Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] Requesting contacts permissions...")
                 let atManager = AbilityAccessCtrl.createAtManager()
-                let permissions: Array<String> = [
-                    "ohos.permission.READ_CONTACTS",
-                    "ohos.permission.WRITE_CONTACTS"
-                ]
+                let permissions: Array<String> = ["ohos.permission.READ_CONTACTS"]
                 try {
                     atManager.requestPermissionsFromUser(
                         context,
@@ -84,20 +82,14 @@ public class ContactsHelperUtils {
                                     match (data) {
                                         case Some(result) =>
                                             var readGranted = false
-                                            var writeGranted = false
                                             for (i in 0..result.authResults.size) {
-                                                if (result.authResults[i] == 0) {
-                                                    if (result.permissions[i] == "ohos.permission.READ_CONTACTS") {
-                                                        readGranted = true
-                                                    }
-                                                    if (result.permissions[i] == "ohos.permission.WRITE_CONTACTS") {
-                                                        writeGranted = true
-                                                    }
+                                                if (result.authResults[i] == 0 &&
+                                                    result.permissions[i] == "ohos.permission.READ_CONTACTS") {
+                                                    readGranted = true
                                                 }
                                             }
-                                            let ok = readGranted && writeGranted
-                                            Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] Contacts permission: read=${readGranted}, write=${writeGranted}")
-                                            onResult(ok)
+                                            Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] Contacts permission: read=${readGranted}")
+                                            onResult(readGranted)
                                         case _ =>
                                             Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] requestPermission: no result")
                                             onResult(false)
@@ -119,41 +111,34 @@ public class ContactsHelperUtils {
     }
 
     /**
-     * 检查通讯录权限是否已授权（读 + 写）
+     * 用户拒绝过之后再次申请：在应用内拉起系统的“权限设置”弹框，用户不用离开应用去翻系统设置。
+     * requestPermissionsFromUser 被拒绝后不会再弹框，这个接口就是为这种情况准备的。
+     *
+     * onResult(granted)：弹框已出现，用户做了选择。
+     * onUnavailable()：弹框拉不起来（接口报错、没有 context），调用方退回“跳系统设置”。
+     */
+    public func requestContactsPermissionOnSetting(onResult: (Bool) -> Unit, onUnavailable: () -> Unit): Unit {
+        // 仓颉侧的 AtManager 没有 requestPermissionOnSetting，走 ArkTS（ContactPickerImpl.ets）。
+        callArkAsync(CONTACTS_PERMISSION_ON_SETTING, "{}", { reply =>
+            Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] requestPermissionOnSetting: ${reply}")
+            if (reply == "granted") {
+                onResult(true)
+            } else if (reply == "denied") {
+                onResult(false)
+            } else if (this.checkContactsPermission()) {
+                // 例如 12100011：其实已经授权了
+                onResult(true)
+            } else {
+                onUnavailable()
+            }
+        })
+    }
+
+    /**
+     * 检查通讯录读取权限是否已授权
      */
     public func checkContactsPermission(): Bool {
-        return this._binding.checkReadPermission() && this._binding.checkWritePermission()
-    }
-
-    /**
-     * 读取系统联系人
-     * 通过 DataShare 访问设备通讯录，获取所有联系人（displayName + 第一个电话号码）。
-     * 调用前应确保已授权 READ_CONTACTS 权限。
-     * @return 系统通讯录中的联系人列表
-     */
-    public func readSystemContacts(): ArrayList<SystemContactData> {
-        match (getGlobalAbilityContext()) {
-            case Some(ctx) =>
-                return this._binding.readSystemContacts(ctx)
-            case _ =>
-                Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] readSystemContacts: no context")
-                return ArrayList<SystemContactData>()
-        }
-    }
-
-    /**
-     * 向系统通讯录写入一个联系人，供 NewContactScreen 的 “Sync to Phone” 使用。
-     */
-    public func addSystemContact(firstName: String, lastName: String, phone: String): Bool {
-        if (phone.isEmpty() || !this._binding.checkWritePermission()) {
-            return false
-        }
-        match (getGlobalAbilityContext()) {
-            case Some(ctx) => return this._binding.addContact(ctx, firstName, lastName, phone)
-            case _ =>
-                Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] addSystemContact: no context")
-                return false
-        }
+        return this._binding.checkReadPermission()
     }
 
     /**
@@ -191,57 +176,5 @@ public class ContactsHelperUtils {
             case _ =>
                 Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] sendSmsInvite: no UIAbilityContext")
         }
-    }
-
-    /**
-     * 同步 Telegram 联系人到系统通讯录
-     * 复用 RealContactService.getContacts() 获取 Telegram 联系人，
-     * 逐个调用平台 addContact 添加到系统通讯录。
-     *
-     * @param onProgress 进度回调 (current: Int32, total: Int32)
-     * @return true 表示全部同步成功，false 表示部分或全部失败
-     */
-    public func syncTelegramContactsToSystem(onProgress: (Int32, Int32) -> Unit): Bool {
-        if (!this._binding.checkWritePermission()) {
-            Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] syncTelegramContactsToSystem: WRITE_CONTACTS not granted")
-            return false
-        }
-
-        let contextOpt = getGlobalAbilityContext()
-        let context: UIAbilityContext
-        match (contextOpt) {
-            case Some(ctx) => context = ctx
-            case _ =>
-                Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] syncTelegramContactsToSystem: no context")
-                return false
-        }
-
-        let contactService = getRealContactService()
-        let telegramContacts = contactService.getContacts()
-        let total = Int32(telegramContacts.size)
-        if (total == 0) {
-            Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] syncTelegramContactsToSystem: no Telegram contacts")
-            onProgress(0, 0)
-            return true
-        }
-
-        var successCount: Int32 = 0
-        var idx: Int32 = 0
-        for (c in telegramContacts) {
-            let firstName = c.firstName
-            let lastName = c.lastName
-            let phone = if (c.phone.size > 0) { c.phone } else { "" }
-            if (phone.size > 0) {
-                let ok = this._binding.addContact(context, firstName, lastName, phone)
-                if (ok) {
-                    successCount = successCount + 1
-                }
-            }
-            idx = idx + 1
-            onProgress(idx, total)
-        }
-
-        Hilog.info(0, "CjTelegram", "[ContactsHelperUtils] syncTelegramContactsToSystem: ${successCount}/${total} synced")
-        return successCount == total
     }
 }

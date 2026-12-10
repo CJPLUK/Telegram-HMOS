@@ -325,7 +325,7 @@ public class VideoPlayer {
                 Hilog.info(0, "CjTelegram", "[VideoPlayer] Save failed: globalAbilityContext is None")
             case Some(ctx) =>
                 // imgmenu 批次真机返修：srcFileUri 必须带 bundleName authority
-                // （file://com.hmcangjie.telegram/<path>），空 authority 时媒体库进程
+                // （file://com.hmcangjie.messenger/<path>），空 authority 时媒体库进程
                 // 读不到源文件，弹窗不出现且回调立即返回空列表
                 // （详见 SaveToCameraRollService.normalizeFileUri 注释；真机 hilog 实证）。
                 let uri = videoPlayerShareableUri(path)
@@ -787,7 +787,7 @@ private func extractVideoFileExtension(path: String): String {
 }
 
 // showAssetsCreationDialog srcFileUri 的 bundleName authority（与 AppScope/app.json5 一致）
-private let VIDEO_URI_BUNDLE: String = "com.hmcangjie.telegram"
+private let VIDEO_URI_BUNDLE: String = "com.hmcangjie.messenger"
 
 /**
  * imgmenu：沙箱路径 → 带 bundleName authority 的分享型 file URI

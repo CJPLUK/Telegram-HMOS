@@ -478,7 +478,13 @@ public class ChatFoldersPage {
             }
         }
         if (customFolderCount >= limit) {
-            routerPush("PremiumLimitUpsellPage", "folders")
+            if (PAID_FEATURES_ENABLED) {
+                routerPush("PremiumLimitUpsellPage", "folders")
+            } else {
+                getUndoToastService().showUndo(
+                    "You have reached the limit of ${limit} folders.",
+                    durationMs: 3000, showProgress: false, showAction: false)
+            }
             Hilog.info(0, "CjTelegram",
                 "[ChatFoldersPage] blockIfFolderLimitReached: premium=${isPremium} local dialog_filters_limit=${limit} (customFolderCount=${customFolderCount})")
             return true
@@ -858,6 +864,7 @@ public class ChatFoldersPage {
             getUndoToastService().showUndo(
                 "订阅 Telegram Premium 即可将「全部聊天」移出置顶位置",
                 actionText: "订阅",
+                showAction: PAID_FEATURES_ENABLED,
                 onUndo: { =>
                     routerPush("PremiumPage", "")
                 },

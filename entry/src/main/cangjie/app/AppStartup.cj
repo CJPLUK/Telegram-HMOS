@@ -18,6 +18,7 @@ package ohos_app_cangjie_entry.app
 // ArkTS，import { appStartup } from 'libohos_app_cangjie_entry.so'）。
 // ============================================================================
 
+import ohos_app_cangjie_entry.utils.PRIVACY_POLICY_VERSION
 import ohos.ark_interop.JSModule
 import ohos.ark_interop.JSContext
 import ohos.ark_interop.JSCallInfo
@@ -28,7 +29,7 @@ import kit.PerformanceAnalysisKit.Hilog
 import kit.CoreFileKit.*
 import std.collection.ArrayList
 import std.convert.*
-import ohos_app_cangjie_entry.interop.{callArkAsync, bindInteropContext, BGTASK_START, subscribe, EVT_FOREGROUND_CHANGED, EVT_EXTERNAL_URI, EVT_CONFIGURATION_CHANGED, EVT_SAFE_AREA_CHANGED, EVT_NOTIFICATION_CLICK}
+import ohos_app_cangjie_entry.interop.{callArkAsync, bindInteropContext, BGTASK_START, NOTIF_REQUEST_ENABLE, subscribe, EVT_FOREGROUND_CHANGED, EVT_EXTERNAL_URI, EVT_CONFIGURATION_CHANGED, EVT_SAFE_AREA_CHANGED, EVT_NOTIFICATION_CLICK}
 import ohos_app_cangjie_entry.services.getNotificationClickRouter
 import ohos_app_cangjie_entry.services.getUndoToastService
 import ohos_app_cangjie_entry.services.JsonParser
@@ -68,6 +69,42 @@ public func getSafeAreaLeft(): Float64 {
 
 public func getSafeAreaRight(): Float64 {
     _safeAreaRight
+}
+
+private var _consentGatedServicesStarted: Bool = false
+
+/**
+ * Starts everything that must not run before the user has accepted the privacy
+ * policy: push-token registration with Telegram, the notification permission
+ * prompt, and the keep-alive background task. Called from runAppStartup when
+ * consent is already stored, and from AppRoot when the user taps Agree.
+ *
+ * Must be called on the ArkTS main thread (ark_interop's JSContext is bound to
+ * it; calling from a spawned thread fails with 34300004 Thread mismatch). The
+ * token fetch is asynchronous and the registerDevice RPC runs on a background
+ * thread inside its callback, so nothing here blocks.
+ */
+public func startConsentGatedServices(): Unit {
+    if (_consentGatedServicesStarted) { return }
+    _consentGatedServicesStarted = true
+
+    let otherUids = ArrayList<Int64>()
+    getPushTokenService().initPushRegistration(false, otherUids)
+    Hilog.info(1, "Cangjie", "[AppStartup] Push registration initiated")
+
+    // Background and lock-screen calls and messages reach the user through
+    // notifications. Already granted or already declined: no prompt.
+    callArkAsync(NOTIF_REQUEST_ENABLE, "{}") { res =>
+        Hilog.info(1, "Cangjie", "[AppStartup] Notification permission result: ${res}")
+    }
+
+    // Keep-alive task (CALL-BG): keeps the MTProto connection up in the
+    // background so incoming calls stay reachable. iOS uses PushKit VoIP wakeups;
+    // third-party HarmonyOS apps have no such entitlement, so a voip continuous
+    // task stands in, falling back to dataTransfer when voip is refused.
+    callArkAsync(BGTASK_START, "{}") { res =>
+        Hilog.info(1, "Cangjie", "[AppStartup] Continuous task result: ${res}")
+    }
 }
 
 /**
@@ -297,19 +334,13 @@ public func runAppStartup(context: UIAbilityContext): Unit {
     getBadgeAggregator().initialize()
     Hilog.info(1, "Cangjie", "[AppStartup] Account update coordinator initialized")
 
-    // 10. 推送注册。必须留在 ArkTS 主线程调用（ark_interop JSContext 绑定主线程,
-    // 原 spawn 后台线程调用触发 34300004 Thread mismatch, 注册从未成功）。
-    // token 获取本身是异步 ark 调用不阻塞; 重活(registerDevice RPC)在 token
-    // 回调内 spawn 后台执行。
-    let otherUids = ArrayList<Int64>()
-    getPushTokenService().initPushRegistration(false, otherUids)
-    Hilog.info(1, "Cangjie", "[AppStartup] Push registration initiated")
-
-    // 10.5 长时任务保活（CALL-BG）：退后台不挂起、MTProto 连接不断 → 来电永远
-    // 可达（iOS 用 PushKit VoIP 唤醒；鸿蒙第三方无该权益，用 voip 长时任务等价，
-    // 失败自动回退 dataTransfer）。appStartup 在 ArkTS 主线程，直接 callArkAsync。
-    callArkAsync(BGTASK_START, "{}") { res =>
-        Hilog.info(1, "Cangjie", "[AppStartup] Continuous task result: ${res}")
+    // 10. Push registration, notification permission and the keep-alive task all
+    // contact other parties or prompt the user, so they wait for the privacy
+    // consent. On first launch AppRoot starts them when the user taps Agree.
+    if (getAuthStorage().getPrivacyConsentVersion() >= PRIVACY_POLICY_VERSION) {
+        startConsentGatedServices()
+    } else {
+        Hilog.info(1, "Cangjie", "[AppStartup] Privacy policy not accepted yet, deferring push/notification/keep-alive")
     }
 
     Hilog.info(1, "Cangjie", "[AppStartup] App-level startup init complete.")

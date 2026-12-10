@@ -2,6 +2,7 @@ package ohos_app_cangjie_entry.auth
 
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
+import ohos_app_cangjie_entry.utils.{appDisplayName, appTelegramApiDisclosure}
 import ohos_app_cangjie_entry.viewmodels.*
 import ohos_app_cangjie_entry.services.{getGlobalAbilityContext, getAppFilesDir}
 import ohos_app_cangjie_entry.components.SolidRoundedButton
@@ -301,12 +302,11 @@ public class SplashPage {
                 try { FileIo.mkdir(introDir) } catch (_e: Exception) {}
 
                 // page0 Telegram
-                match (this.extractOne(introDir, "intro_telegram_sphere.png")) {
+                // The app's own mark. The Telegram logo is not used: the Telegram API
+                // terms (2.4) forbid it for third-party clients. imgTelegramPlane stays
+                // empty, so the orbiting-plane layer of this slide is not drawn.
+                match (this.extractOne(introDir, "intro_app_logo.png")) {
                     case Some(p) => this.imgTelegramSphere = p
-                    case None => ()
-                }
-                match (this.extractOne(introDir, "intro_telegram_plane.png")) {
-                    case Some(p) => this.imgTelegramPlane = p
                     case None => ()
                 }
 
@@ -444,13 +444,13 @@ public class SplashPage {
 
     private func getSlideTitle(idx: Int64): String {
         match (idx) {
-            case 0 => "Telegram"
+            case 0 => appDisplayName()
             case 1 => "Fast"
             case 2 => "Free"
             case 3 => "Powerful"
             case 4 => "Secure"
             case 5 => "Cloud-Based"
-            case _ => "Telegram"
+            case _ => appDisplayName()
         }
     }
 
@@ -458,7 +458,8 @@ public class SplashPage {
     // 对应 RMIntroPageView.m 用 "**" 定界符解析出 boldRanges 后应用 boldSystemFont 的逻辑）。
     private func getSlideSubtitle(idx: Int64): String {
         match (idx) {
-            case 0 => "The world's **fastest** messaging app. It is **free** and **secure**."
+            // Telegram API terms 2.2: the intro must say that the app uses the Telegram API.
+            case 0 => appTelegramApiDisclosure()
             case 1 => "**Telegram** delivers messages faster than any other application."
             case 2 => "**Telegram** provides free unlimited cloud storage for chats and media."
             case 3 => "**Telegram** has no limits on the size of your media and chats."

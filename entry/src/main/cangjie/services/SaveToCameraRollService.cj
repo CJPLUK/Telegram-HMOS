@@ -43,7 +43,7 @@ import std.convert.*
  */
 
 // showAssetsCreationDialog srcFileUri 的 bundleName authority（与 AppScope/app.json5 一致）
-private let SAVE_URI_BUNDLE: String = "com.hmcangjie.telegram"
+private let SAVE_URI_BUNDLE: String = "com.hmcangjie.messenger"
 
 // Preferences key 常量（autosave config）
 private let KEY_AUTOSAVE_PRIVATE: String  = "autosave_private_chats"

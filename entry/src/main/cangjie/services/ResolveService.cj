@@ -71,8 +71,62 @@ public class ResolveService {
         let req = ContactsResolveUsername()
         req.username = username
 
-        let responseData = client.sendRequest(req.toBytes())
+        return this.resolvedPeerFromResponse(client.sendRequest(req.toBytes()))
+    }
 
+    /**
+     * 按手机号解析用户（contacts.resolvePhone），用于 t.me/+<手机号> 链接和没有用户名的个人二维码。
+     * 对应 iOS _internal_resolvePeerByPhone（ResolvePeerByName.swift）：只查询，不会像
+     * importContacts 那样把号码加进联系人。手机号不写日志。
+     */
+    public func resolvePeerByPhone(phone: String): Option<ResolvedPeer> {
+        let digits = if (phone.startsWith("+")) { phone[1..phone.size] } else { phone }
+        if (digits.size == 0) { return None }
+        Hilog.info(0, "CjTelegram", "[ResolveService] resolvePeerByPhone")
+        let req = ContactsResolvePhone()
+        req.phone = digits
+        return this.resolvedPeerFromResponse(getMTProtoClient().sendRequest(req.toBytes()))
+    }
+
+    /**
+     * 用临时联系人 token 解析用户（contacts.importContactToken），用于 t.me/contact/<token> 二维码：
+     * 对方没有用户名、又关闭了“通过手机号找到我”时，iOS 生成的就是这种限时二维码。
+     * 对应 iOS _internal_importContactToken。token 是访问凭据，不写日志。
+     */
+    public func resolvePeerByContactToken(token: String): Option<ResolvedPeer> {
+        if (token.size == 0) { return None }
+        Hilog.info(0, "CjTelegram", "[ResolveService] resolvePeerByContactToken")
+        let req = ContactsImportContactToken()
+        req.token = token
+        let responseData = getMTProtoClient().sendRequest(req.toBytes())
+        if (responseData.size < 4) { return None }
+        let checkD = TLDeserializer(responseData)
+        let ctor = checkD.readUInt32()
+        if (ctor == TLConstructors.RPC_ERROR || ctor == 0x2144ca19) {
+            return None
+        }
+        try {
+            let user = UserResponse.deserializeBoxed(TLDeserializer(responseData))
+            if (user.id == 0) { return None }
+            getRealChatListService().cacheUserResponse(user)
+            if (user.accessHash != 0) {
+                getRealMessageService().cacheUserAccessHash(user.id, user.accessHash)
+            }
+            let peer = ResolvedPeer()
+            peer.peerType = "user"
+            peer.peerId = user.id
+            peer.accessHash = user.accessHash
+            peer.displayName = userDisplayTitle(user.firstName, user.lastName, user.phone)
+            peer.username = user.username
+            return Some(peer)
+        } catch (e: Exception) {
+            Hilog.warn(0, "CjTelegram", "[ResolveService] resolvePeerByContactToken parse failed: ${e}")
+            return None
+        }
+    }
+
+    // contacts.resolvedPeer → ResolvedPeer，并把响应里带的 user / chat 写入本地缓存。
+    private func resolvedPeerFromResponse(responseData: Array<UInt8>): Option<ResolvedPeer> {
         if (responseData.size == 0) {
             return None
         }

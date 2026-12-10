@@ -6,6 +6,7 @@ import ohos_app_cangjie_entry.core.storage.trSource
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
+import ohos_app_cangjie_entry.utils.APP_STORE_URI
 import ohos_app_cangjie_entry.services.{getTelegramUpdateService}
 import ohos_app_cangjie_entry.core.mtproto.HelpAppUpdateResponse
 
@@ -61,7 +62,7 @@ public class UpdatePromptComponent {
     }
 
     private func handleUpdate(): Unit {
-        let storeUrl = if (this.url.size > 0) { this.url } else { "https://t.me/telegram" }
+        let storeUrl = APP_STORE_URI
         this.onOpenStore(storeUrl)
     }
 

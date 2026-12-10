@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.services
 
+import ohos_app_cangjie_entry.utils.appDisplayName
 import kit.PerformanceAnalysisKit.Hilog
 import ohos_app_cangjie_entry.models.{Chat, Message, PeerKey}
 import ohos_app_cangjie_entry.interop.{callArkOnJSTask, INAPP_BANNER_SHOW}
@@ -97,7 +98,7 @@ public class NotificationCoordinator {
             Hilog.info(0, "CjTelegram", "[NotificationCoordinator] muted peer suppressed key=${dedupeKey}")
             return
         }
-        if (peerName.isEmpty()) { peerName = "Telegram" }
+        if (peerName.isEmpty()) { peerName = appDisplayName() }
         if (foreground) {
             // S7-59: foreground → in-app banner instead of a system notification
             // (iOS ApplicationContext.swift:418-420: enqueue ChatMessageNotificationItem only when

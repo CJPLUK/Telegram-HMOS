@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.appDisplayName
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
@@ -14,7 +15,7 @@ import ohos_app_cangjie_entry.services.getNotificationsPresentationDataService
  */
 @Component
 public class NotificationsPresentationDataComponent {
-    @State var previewTitle: String = "Telegram"
+    @State var previewTitle: String = appDisplayName()
     @State var previewBody: String = "New message"
     @State var isLoading: Bool = true
 

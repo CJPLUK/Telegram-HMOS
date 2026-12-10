@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "EntryAbility_label",
+      "value": "雁笺 · Unofficial Telegram"
+    },
+    {
+      "name": "perm_location_reason",
+      "value": "用于在聊天中发送位置或实时位置。"
+    },
+    {
+      "name": "perm_biometric_reason",
+      "value": "用于通过指纹或人脸解锁应用锁。"
+    },
+    {
+      "name": "perm_microphone_reason",
+      "value": "用于录制语音和视频消息，以及进行语音和视频通话。"
+    },
+    {
+      "name": "perm_camera_reason",
+      "value": "用于拍摄照片和视频、视频通话和扫描二维码。"
+    },
+    {
+      "name": "perm_contacts_reason",
+      "value": "用于查找通讯录中已在使用 Telegram 的联系人。"
+    }
+  ]
+}

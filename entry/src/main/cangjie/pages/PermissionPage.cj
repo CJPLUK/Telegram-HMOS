@@ -15,7 +15,7 @@ import ohos_app_cangjie_entry.app.{getSafeAreaTop, getSafeAreaBottom}
  * PermissionPage — 权限设置页面 (TPERM-UI-1)（混合工程迁移版）
  *
  * 对应 iOS PermissionController
- * 显示权限列表：Camera, Microphone, Contacts, Location, PhotoLibrary, Notifications
+ * 显示权限列表：Camera, Microphone, Contacts, Location, Notifications
  * 每项显示状态，点击可请求权限
  *
  * 混合迁移改动（recipe §12 Phase 4）：
@@ -36,7 +36,6 @@ public class PermissionPage {
     @State var micStatus: Int64 = 2
     @State var contactsStatus: Int64 = 2
     @State var locationStatus: Int64 = 2
-    @State var photoStatus: Int64 = 2
     @State var notifyStatus: Int64 = 2
     @State var loadingPerm: String = ""
     @State var loaded: Bool = false
@@ -53,7 +52,6 @@ public class PermissionPage {
         this.micStatus = svc.statusCode(PermissionType.Microphone)
         this.contactsStatus = svc.statusCode(PermissionType.Contacts)
         this.locationStatus = svc.statusCode(PermissionType.Location)
-        this.photoStatus = svc.statusCode(PermissionType.PhotoLibrary)
         this.notifyStatus = svc.statusCode(PermissionType.Notifications)
     }
 
@@ -298,54 +296,6 @@ public class PermissionPage {
     }
 
     @Builder
-    func buildPhotoLibraryRow() {
-        ListItem {
-            Row {
-                Column {
-                    Text("🖼").fontSize(20)
-                }
-                .width(36).height(36).borderRadius(8).backgroundColor(0xE8E8ED)
-                .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center).margin(right: 16)
-
-                Text(trSource("Photo Library")).fontSize(17).fontColor(0x000000).layoutWeight(1)
-
-                Text(
-                    if (this.photoStatus == 0) { "Allowed" }
-                    else if (this.photoStatus == 3) { "Unavailable" }
-                    else { "Not allowed" }
-                )
-                    .fontSize(15)
-                    .fontColor(if (this.photoStatus == 0) { 0x34C759 } else { 0x8E8E93 })
-
-                if (this.loadingPerm == "Photo Library") {
-                    LoadingProgress().width(24).height(24).color(0x317AFF).margin(left: 8)
-                } else if (this.photoStatus == 2) {
-                    Text(trSource("Allow"))
-                        .fontSize(15)
-                        .fontColor(0x317AFF)
-                        .margin(left: 12)
-                        .onClick({ _evt => this.onAllowTap(PermissionType.PhotoLibrary, "Photo Library", this.photoStatus) })
-                } else if (this.photoStatus == 1 || this.photoStatus == 4) {
-                    Text(trSource("Open Settings"))
-                        .fontSize(15)
-                        .fontColor(0x317AFF)
-                        .margin(left: 12)
-                        .onClick({ _evt => this.onAllowTap(PermissionType.PhotoLibrary, "Photo Library", this.photoStatus) })
-                }
-            }
-            .width(100.percent)
-            .height(52)
-            .padding(left: 16, right: 16)
-            .alignItems(VerticalAlign.Center)
-            .onClick({ _evt =>
-                if ((this.photoStatus == 2 || this.photoStatus == 1 || this.photoStatus == 4) && this.loadingPerm.size == 0) {
-                    this.onAllowTap(PermissionType.PhotoLibrary, "Photo Library", this.photoStatus)
-                }
-            })
-        }
-    }
-
-    @Builder
     func buildNotificationsRow() {
         ListItem {
             Row {
@@ -427,7 +377,6 @@ public class PermissionPage {
                 this.buildMicrophoneRow()
                 this.buildContactsRow()
                 this.buildLocationRow()
-                this.buildPhotoLibraryRow()
                 this.buildNotificationsRow()
             }
             .width(100.percent)

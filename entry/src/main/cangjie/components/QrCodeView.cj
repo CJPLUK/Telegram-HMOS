@@ -898,17 +898,10 @@ public class QrCodeView {
                 .height(this.size)
                 .onReady({ => this.paintQr() })
             if (this.showCenterLogo) {
-                Column {
-                    Text("\u{2708}")
-                        .fontSize(this.logoSize() / 2)
-                        .fontColor(0xFFFFFF)
-                }
-                .width(this.logoSize())
-                .height(this.logoSize())
-                .borderRadius(this.logoSize() / 2)
-                .backgroundColor(0x29B6F6)
-                .justifyContent(FlexAlign.Center)
-                .alignItems(HorizontalAlign.Center)
+                Image(@r(app.media.startIcon))
+                    .width(this.logoSize())
+                    .height(this.logoSize())
+                    .objectFit(ImageFit.Contain)
             }
         }
         .width(this.size)

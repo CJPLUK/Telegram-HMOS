@@ -126,8 +126,8 @@ import ohos_app_cangjie_entry.bindings.getTelegramLottieNative
  * 历史 round 记录（round1 结构骨架 / round2 defaultWallpaperColors 校正 / round4 F-B1-B4
  * margin·borderRadius·Lottie 迁移）：三轮修法均未解决过 7 条 FAIL（round5 报告 §4.7 已述
  * 复发原因是处方粒度，不是归因精度），故不再复述其逐条 diff，历史事实见 git log 与
- * round4/round-2 diag 报告；round4 落地的 Lottie 夜间图标/logo 播放机制（RC-5，
- * `ensureNightIconLoaded`/`ensureQrLogoLoaded` 等）与本轮无关，原样保留。
+ * round4/round-2 diag 报告；round4 落地的 Lottie 夜间图标播放机制（RC-5，
+ * `ensureNightIconLoaded` 等）与本轮无关，原样保留。
  *
  * 已知限制（详见交付报告）：
  *  1. 主题格缩略图渐变引擎为轻量 `.linearGradient()`（2-4 档站点），不是全屏背景那套
@@ -143,7 +143,6 @@ import ohos_app_cangjie_entry.bindings.getTelegramLottieNative
  *     图形资源不在本 feature `target_files` 白名单（仅含 3 个 rawfile 动画 + route_map），
  *     不属于本轮 scope。
  */
-private let QR_CENTER_LOGO_ANIM_DOC_ID: Int64 = -9004001
 
 // TC-0507 round5：遮罩合成画布尺寸常量（F-C1/F-C2）。QR 区维持既有 220vp；文案区独立一张
 // 较矮画布，二者共享同一条纵向渐变场（见 paintQrSquareMask/paintQrTextMask 的 wholeHeight
@@ -220,18 +219,11 @@ public class ChatQrCodeSharePage {
     private let NIGHT_ICON_TINT_COLOR: UInt32 = 0x000000
     private let NIGHT_ICON_SIZE: Int32 = 20
 
-    // TC-0507 round4 F-B3/A5：QR 中心 logo（PlaneLogoPlain.tgs）——rawfile → 沙箱 → 解码播放，
-    // 形状照抄 pages/ArchiveInfoPage.cj:100-135 的 Got-it 动画（同一套已在编 rlottie 流式播放桥，
-    // 播一次停末帧，同 components/ProfileMuteIcon.cj:50-69 startPlayback() 语义）。round5 F-C2
-    // 起，圆底改为在遮罩合成阶段随码点/文案同源着色（见 paintQrSquareMask()），本 Lottie 播放的
-    // 白色纸飞机图形本身叠在圆底之上、在遮罩之外（不参与合成），维持不变。
-    @State var qrLogoReady: Bool = false
-    @State var qrLogoFrameIndex: Int64 = 0
-    private var qrLogoStream: Option<StreamingLottiePlayer> = None<StreamingLottiePlayer>
-    private var qrLogoTimer: Option<Timer> = None<Timer>
-    private var qrLogoLocalPath: String = ""
-    private var qrLogoExtractStarted: Bool = false
-    private let QR_CENTER_LOGO_SIZE: Int32 = 48
+    // QR 中心 logo：圆底在遮罩合成阶段随码点/文案同源着色（见 paintQrSquareMask()），其上叠
+    // 本应用自己的白色标志（app.media.foreground）。Telegram 官方客户端这里是纸飞机动画；
+    // 第三方客户端不得使用 Telegram 标志（API 条款 2.4），因此换成本应用的图形。
+    // 图标前景图四周留有安全边距，图形本体约占 2/3；64vp 的图在 ~55vp 圆底内显示为 ~42vp。
+    private let QR_CENTER_LOGO_SIZE: Int32 = 64
 
     // ══════════════════════════ 生命周期 ══════════════════════════
 
@@ -241,7 +233,6 @@ public class ChatQrCodeSharePage {
         this.loadUserInfo()
         this.loadChatThemes()
         this.ensureNightIconLoaded()
-        this.ensureQrLogoLoaded()
     }
 
     private func cleanup(): Unit {
@@ -249,7 +240,6 @@ public class ChatQrCodeSharePage {
         // 未订阅其头像就绪回调，避免每次 routerPush 进出累积无法释放的监听（见类注释
         // 已知偏差之外的实现取舍）；因此这里没有需要释放的资源。
         this.stopNightIconPlayback()
-        this.stopQrLogoPlayback()
     }
 
     private func loadUserInfo(): Unit {
@@ -717,121 +707,6 @@ public class ChatQrCodeSharePage {
         return this.screenW - inset
     }
 
-    // TC-0507 round4 F-B3/A5：QR 中心 logo（PlaneLogoPlain.tgs）——把 rawfile 提取到沙箱、
-    // 再交给持久流播放器解码，形状照抄 pages/ArchiveInfoPage.cj:100-135
-    // extractGotItAnimation()/loadGotItAnimation()（rawfile → 沙箱 → openAnimatedStickerFileStream，
-    // 同一套已在编 rlottie 流式播放桥）。播一次到位停末帧，语义同
-    // components/ProfileMuteIcon.cj:50-69 startPlayback()。
-    private func extractQrLogoAnimation(): Unit {
-        match (getGlobalAbilityContext()) {
-            case None => return
-            case Some(ctx) =>
-                let filesDir = ctx.filesDir
-                let animDir = filesDir + "/chat_qr_center_logo_anim"
-                try { FileIo.mkdir(animDir) } catch (_e: Exception) {}
-                let name = "PlaneLogoPlain.tgs"
-                let targetPath = animDir + "/" + name
-                match (readRawFileBytes(name)) {
-                    case None =>
-                        Hilog.info(0, "CjTelegram",
-                            "[ChatQrCodeSharePage] extractQrLogoAnimation: readRawFileBytes returned None for ${name}")
-                    case Some(data) =>
-                        if (data.size > 0) {
-                            try {
-                                let file = FileIo.open(targetPath, mode: 0o1101)
-                                let _ = FileIo.write(file.fd, data)
-                                FileIo.close(file)
-                                this.qrLogoLocalPath = "file://" + targetPath
-                                this.loadQrLogoAnimation()
-                            } catch (_e: Exception) {
-                                Hilog.info(0, "CjTelegram",
-                                    "[ChatQrCodeSharePage] extractQrLogoAnimation: write failed for ${name}")
-                            }
-                        }
-                }
-        }
-    }
-
-    private func loadQrLogoAnimation(): Unit {
-        let path = this.qrLogoLocalPath
-        if (path.size == 0) { return }
-        let docId = QR_CENTER_LOGO_ANIM_DOC_ID
-        spawn {
-            match (openAnimatedStickerFileStream(docId, path, rasterSize: this.QR_CENTER_LOGO_SIZE)) {
-                case Some(player) =>
-                    if (player.getFrameCount() > 1) { let _ = player.prepareNextFrame(1) }
-                    launch {
-                        this.qrLogoStream = Some(player)
-                        this.qrLogoReady = true
-                        this.qrLogoFrameIndex = 0
-                        this.startQrLogoPlayback()
-                    }
-                case None => ()
-            }
-        }
-    }
-
-    private func ensureQrLogoLoaded(): Unit {
-        if (this.qrLogoExtractStarted) { return }
-        this.qrLogoExtractStarted = true
-        this.extractQrLogoAnimation()
-    }
-
-    private func currentQrLogoFrame(): PixelMap {
-        match (this.qrLogoStream) {
-            case Some(player) =>
-                match (player.getCurrentFrame()) {
-                    case Some(frame) => return frame
-                    case None => return getEmptyAnimatedEmojiPixelMap()
-                }
-            case None => return getEmptyAnimatedEmojiPixelMap()
-        }
-    }
-
-    // 播放语义照抄 pages/ArchiveInfoPage.cj:172-203 startGotItAnimPlayback()：播到末帧即停
-    // （不循环），对位源侧贴纸 AnimatedStickerNodeLocalFileSource 首次挂载播一次的语义。
-    private func startQrLogoPlayback(): Unit {
-        this.stopQrLogoPlayback()
-        var frameCount: Int64 = 0
-        var frameInterval: Int32 = 0
-        match (this.qrLogoStream) {
-            case Some(player) =>
-                frameCount = player.getFrameCount()
-                frameInterval = player.getFrameDurationMs()
-            case None => return
-        }
-        let count = frameCount
-        var interval = frameInterval
-        if (count <= 1) { return }
-        if (interval < 16) { interval = 16 }
-        this.qrLogoTimer = Some(Timer.repeat(
-            Duration.millisecond * Int64(interval), Duration.millisecond * Int64(interval),
-            { =>
-                launch {
-                    if (this.qrLogoFrameIndex + 1 >= count) {
-                        this.qrLogoFrameIndex = count - 1
-                        this.stopQrLogoPlayback()
-                    } else {
-                        this.qrLogoFrameIndex = this.qrLogoFrameIndex + 1
-                        match (this.qrLogoStream) {
-                            case Some(player) => let _ = player.advanceTo(this.qrLogoFrameIndex)
-                            case None => ()
-                        }
-                    }
-                }
-            }, style: CatchupStyle.Skip
-        ))
-    }
-
-    private func stopQrLogoPlayback(): Unit {
-        match (this.qrLogoTimer) {
-            case Some(timer) =>
-                timer.cancel()
-                this.qrLogoTimer = None<Timer>
-            case None => ()
-        }
-    }
-
     // TC-0507 round5 F-C6：sheet/按钮联动配色，改为调用 core_presentation_data 交付的纯函数
     // resolvePresentationSnapshot(theme, isDark)（不读取任何全局状态，给定 (theme,isDark) 恒
     // 返回同一份色表），不再是恒定浅色档字面量——isDarkAppearance 形参现在真正驱动输出。
@@ -905,17 +780,13 @@ public class ChatQrCodeSharePage {
         }
     }
 
-    // TC-0507 round4 F-B3/A5：QR 中心 logo（PlaneLogoPlain.tgs 播放帧），叠在遮罩合成结果之上
-    // 居中——round5 起圆底本身已随码点同源着色（见 paintQrSquareMask()），本 Builder 只负责
-    // 纸飞机图形本体（在遮罩之外，源侧 codeAnimatedIconNode 不在 codeMaskNode 里）。加载未就绪
-    // 时不渲染任何占位。
+    // QR 中心 logo：本应用的白色标志，叠在遮罩合成结果之上居中（圆底由 paintQrSquareMask()
+    // 随码点同源着色，本 Builder 只负责图形本体）。
     @Builder
     func buildQrCenterLogo() {
-        if (this.qrLogoReady) {
-            Image(this.currentQrLogoFrame())
-                .width(Float64(this.QR_CENTER_LOGO_SIZE))
-                .height(Float64(this.QR_CENTER_LOGO_SIZE))
-        }
+        Image(@r(app.media.foreground))
+            .width(Float64(this.QR_CENTER_LOGO_SIZE))
+            .height(Float64(this.QR_CENTER_LOGO_SIZE))
     }
 
     @Builder

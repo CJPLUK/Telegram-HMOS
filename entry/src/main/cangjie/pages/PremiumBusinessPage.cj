@@ -54,6 +54,7 @@ public class PremiumBusinessPage {
 
     /** Mirrors PremiumIntroScreen.State.buy(): use the selected server purchase URL in place. */
     private func subscribe(): Unit {
+        if (!PAID_FEATURES_ENABLED) { return }
         if (this.selected < 0 || this.selected >= this.purchaseUrls.size) { return }
         let url = this.purchaseUrls[this.selected]
         if (url.size > 0) { setPendingDeepLink(url) }

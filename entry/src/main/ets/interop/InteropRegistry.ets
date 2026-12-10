@@ -15,6 +15,7 @@ import { registerCamera } from './impls/CameraImpl';
 import { registerShareLink } from './impls/ShareLinkImpl';
 import { registerIapReceipt } from './impls/IapReceiptImpl';
 import { registerScanDecode } from './impls/ScanDecodeImpl';
+import { registerScanCamera } from './impls/ScanCameraImpl';
 import { registerPhotoPicker } from './impls/PhotoPickerImpl';
 import { registerContactPicker } from './impls/ContactPickerImpl';
 import { registerComponentSnapshot } from './impls/ComponentSnapshotImpl';
@@ -100,6 +101,7 @@ export function registerAllCapabilities(): void {
   registerStorageStats();
   registerIapReceipt();
   registerScanDecode();
+  registerScanCamera();
   registerPhotoPicker();
   registerEmojiGrid();
   registerAttachGrid();

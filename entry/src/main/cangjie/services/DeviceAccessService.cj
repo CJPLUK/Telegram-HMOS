@@ -141,7 +141,7 @@ public class DeviceAccessService {
             case Some(ctx) =>
                 try {
                     let params = HashMap<String, WantValueType>()
-                    params["pushParams"] = WantValueType.StringValue("com.hmcangjie.telegram")
+                    params["pushParams"] = WantValueType.StringValue("com.hmcangjie.messenger")
                     let want = Want(
                         bundleName: "com.huawei.hmos.settings",
                         abilityName: "com.huawei.hmos.settings.MainAbility",

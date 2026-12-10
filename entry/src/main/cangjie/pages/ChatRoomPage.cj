@@ -213,7 +213,7 @@ let USE_CUSTOM_KEYBOARD_CONTAINER: Bool = false
 let CHAT_ROOM_ROOT_ID: String = "chat_room_root"
 
 /** Authority of shareable sandbox file URIs (AppScope/app.json5 bundleName). */
-private let CHATROOM_FILE_URI_BUNDLE: String = "com.hmcangjie.telegram"
+private let CHATROOM_FILE_URI_BUNDLE: String = "com.hmcangjie.messenger"
 
 private var _chatSearchRequestedOnReturn: Bool = false
 private var _chatSearchHandler: Option<() -> Unit> = None
@@ -381,6 +381,20 @@ public class ChatRoomPage {
     private var customEmojiDraftEntities: ArrayList<CustomEmojiDraftEntity> =
         ArrayList<CustomEmojiDraftEntity>()
     @State var displayMessages: ArrayList<MessageEntry> = ArrayList<MessageEntry>()
+    // 频道赞助消息（Telegram API Terms of Service 3.3）。画在最新一条消息所在的列表项里
+    // （sponsoredAnchorMsgId 指向那条消息），不单独占一个列表项：贴底、「是否在最新端」
+    // 这些逻辑全都按 displayMessages 的下标算，多出一项会让它们全部错一位。
+    @State var sponsoredVisible: Bool = false
+    @State var sponsoredAnchorMsgId: Int64 = 0
+    @State var sponsoredTitle: String = ""
+    @State var sponsoredText: String = ""
+    @State var sponsoredButtonText: String = ""
+    @State var sponsoredInfoText: String = ""
+    @State var sponsoredRecommended: Bool = false
+    private var sponsoredUrl: String = ""
+    private var sponsoredRandomId: Array<Byte> = Array<Byte>(0, repeat: 0)
+    private var sponsoredRequestedFor: Int64 = 0
+    private var sponsoredViewReported: Bool = false
     // 消息 List 的懒加载数据源（见 MessageEntrySource.cj）；与 displayMessages 同步替换。
     private let messageSource: MessageEntrySource = MessageEntrySource()
     let listScroller = Scroller()
@@ -840,6 +854,9 @@ public class ChatRoomPage {
                     this.peerIsVerified = chat.isVerified
                     this.channelIsLeft = selectedPeerType == "channel" && chat.isLeft
                     this.channelIsBroadcast = selectedPeerType == "channel" && chat.isBroadcast
+                    if (this.channelIsBroadcast) {
+                        this.loadSponsoredMessage(selectedId)
+                    }
                     if (chat.participantsCount > 0) {
                         this.subtitleText = if (chat.isChannel && !chat.isMegagroup) {
                             "${chat.participantsCount} subscribers"
@@ -2567,6 +2584,9 @@ public class ChatRoomPage {
                         this.channelJoinRequiredMirror = vmJoinRequired
                         this.channelJoinRequestNeededMirror = vmJoinRequestNeeded
                         this.channelIsBroadcastMirror = vmIsBroadcast
+                        if (vmIsBroadcast && this.viewModel.peerType == "channel") {
+                            this.loadSponsoredMessage(this.viewModel.chatId)
+                        }
                     }
                 }
                 sleep(Duration.millisecond * 1000)
@@ -3508,6 +3528,7 @@ public class ChatRoomPage {
             this._lastRenderKey = renderKey
             this.displayMessages = newList
             this.messageSource.setEntries(newList)
+            this.refreshSponsoredAnchor()
             chatOpenPerfMark("displayCommitted count=${newList.size}")
             this.warmLatestVoice(currentMessages)
             if (!this.chatTransEnabled) {
@@ -4216,7 +4237,7 @@ public class ChatRoomPage {
                         }
                         Row {
                             if (this.chatName == "Telegram") {
-                                Image(@r(app.media.startIcon))
+                                Image(@r(app.media.service_chat_telegram))
                                     .width(42)
                                     .height(42)
                                     .borderRadius(21)
@@ -4571,6 +4592,9 @@ public class ChatRoomPage {
                                             this.buildMessageBubbleInstance(entry)
                                         } else {
                                             this.buildMessageBubbleInstance(entry)
+                                        }
+                                        if (this.sponsoredVisible && entry.message.id == this.sponsoredAnchorMsgId) {
+                                            this.buildSponsoredMessage()
                                         }
                                     }
                                     // 气泡定高晚于贴底滚动（图片/视频尺寸、链接预览、贴纸、发送状态）：
@@ -9734,6 +9758,190 @@ public class ChatRoomPage {
                 }
             }
         }
+    }
+
+    // ==================== 频道赞助消息 ====================
+
+    /**
+     * messages.getSponsoredMessages：每个频道页只取一次，展示返回的第一条
+     * （iOS/Android 在一个会话位置同样只放一条）。服务端对不投放广告的频道、
+     * 关闭了广告的 Premium 用户返回空，这里不做任何客户端过滤。
+     */
+    private func loadSponsoredMessage(channelId: Int64): Unit {
+        if (channelId == 0 || this.sponsoredRequestedFor == channelId) { return }
+        this.sponsoredRequestedFor = channelId
+        let _ = spawn {
+            try {
+                let accessHash = getRealMessageService().getAccessHashForChannel(channelId)
+                let list = getAdService().getSponsoredMessages(channelId, accessHash)
+                if (list.size > 0) {
+                    let ad = list[0]
+                    launch {
+                        if (this.viewModel.chatId == channelId && this.viewModel.peerType == "channel") {
+                            this.sponsoredRandomId = ad.randomId
+                            this.sponsoredUrl = ad.url
+                            this.sponsoredTitle = ad.title
+                            this.sponsoredText = ad.message
+                            this.sponsoredButtonText = ad.buttonText
+                            this.sponsoredInfoText = if (ad.sponsorInfo.size > 0 && ad.additionalInfo.size > 0) {
+                                ad.sponsorInfo + "\n" + ad.additionalInfo
+                            } else {
+                                ad.sponsorInfo + ad.additionalInfo
+                            }
+                            this.sponsoredRecommended = ad.recommended
+                            this.sponsoredVisible = true
+                            this.refreshSponsoredAnchor()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Hilog.info(0, "CjTelegram", "[ChatRoomPage] sponsored message load failed: ${e}")
+            }
+        }
+    }
+
+    /** 赞助消息跟着最新一条消息走；列表停在历史中段（还有更新的消息没加载）时不显示。 */
+    private func refreshSponsoredAnchor(): Unit {
+        if (!this.sponsoredVisible) { return }
+        let count = this.displayMessages.size
+        let anchor = if (count > 0 && !this.viewModel.hasMoreNewer) {
+            this.displayMessages[count - 1].message.id
+        } else {
+            Int64(0)
+        }
+        if (anchor != this.sponsoredAnchorMsgId) {
+            this.sponsoredAnchorMsgId = anchor
+        }
+    }
+
+    /** messages.viewSponsoredMessage：赞助消息滚入可见区后上报一次。 */
+    private func reportSponsoredView(): Unit {
+        if (this.sponsoredViewReported || this.sponsoredRandomId.size == 0) { return }
+        this.sponsoredViewReported = true
+        let channelId = this.viewModel.chatId
+        let randomId = this.sponsoredRandomId
+        let _ = spawn {
+            try {
+                let _ = getAdService().viewSponsoredMessage(channelId, 0, randomId)
+            } catch (e: Exception) {
+                Hilog.info(0, "CjTelegram", "[ChatRoomPage] viewSponsoredMessage failed: ${e}")
+            }
+        }
+    }
+
+    /** 点击赞助消息：上报 messages.clickSponsoredMessage，再打开广告指向的链接。 */
+    private func onSponsoredMessageTap(): Unit {
+        if (this.isMultiSelectMode) { return }
+        let channelId = this.viewModel.chatId
+        let randomId = this.sponsoredRandomId
+        if (randomId.size > 0) {
+            let _ = spawn {
+                try {
+                    let _ = getAdService().clickSponsoredMessage(channelId, 0, randomId)
+                } catch (e: Exception) {
+                    Hilog.info(0, "CjTelegram", "[ChatRoomPage] clickSponsoredMessage failed: ${e}")
+                }
+            }
+        }
+        let url = this.sponsoredUrl
+        if (url.size == 0) { return }
+        if (this.tryHandleInviteLink(url)) { return }
+        // t.me/<username>：在应用内打开对应的频道 / 机器人；其余链接按普通网页链接处理。
+        let name = getDeepLinkRouter().extractUsername(url)
+        let reserved = ["joinchat", "addstickers", "addemoji", "addtheme", "addlist", "setlanguage", "share",
+            "c", "s", "m", "a", "login", "proxy", "socks", "boost", "giftcode", "invoice", "contact", "bg", "iv"]
+        if (name.size > 0 && !name.startsWith("+") && !name.startsWith("$") && !reserved.contains(name)) {
+            this.openPeerMention(name)
+            return
+        }
+        this.openWebUrl(url)
+    }
+
+    /** "what's this?" → 赞助消息说明页。不带参数：那个页面带参数时会替这条广告上报浏览 / 点击。 */
+    private func openSponsoredInfo(): Unit {
+        if (this.isMultiSelectMode) { return }
+        routerPush("AdInfoScreen", "")
+    }
+
+    @Builder
+    private func buildSponsoredMessage() {
+        Row {
+            Column {
+                Row {
+                    Text(if (this.sponsoredRecommended) {
+                        trOr("Message.AdRecommendedLabel", "Recommended")
+                    } else {
+                        trOr("Message.AdSponsoredLabel", "Sponsored")
+                    })
+                        .fontSize(this.scaledFontSize(13))
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(0x317AFF)
+                    Blank()
+                    Text(trOr("Message.AdWhatIsThis", "what's this?"))
+                        .fontSize(this.scaledFontSize(12))
+                        .fontColor(0x317AFF)
+                        .padding(left: 8, right: 8, top: 2, bottom: 2)
+                        .backgroundColor(0x1A317AFF)
+                        .borderRadius(9)
+                        .onClick({ _evt => this.openSponsoredInfo() })
+                }
+                .width(100.percent)
+
+                Column {
+                    if (this.sponsoredTitle.size > 0) {
+                        Text(this.sponsoredTitle)
+                            .fontSize(this.scaledFontSize(16))
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor(this.msgBubbleInTextColorMirror)
+                            .margin(top: 4)
+                    }
+                    if (this.sponsoredText.size > 0) {
+                        Text(this.sponsoredText)
+                            .fontSize(this.scaledFontSize(16))
+                            .fontColor(this.msgBubbleInTextColorMirror)
+                            .margin(top: 2)
+                    }
+                    if (this.sponsoredInfoText.size > 0) {
+                        Text(this.sponsoredInfoText)
+                            .fontSize(this.scaledFontSize(12))
+                            .fontColor(0x8E8E93)
+                            .margin(top: 4)
+                    }
+                }
+                .width(100.percent)
+                .alignItems(HorizontalAlign.Start)
+                .onClick({ _evt => this.onSponsoredMessageTap() })
+
+                if (this.sponsoredButtonText.size > 0) {
+                    Row {
+                        Text(this.sponsoredButtonText)
+                            .fontSize(this.scaledFontSize(15))
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor(0x317AFF)
+                    }
+                    .width(100.percent)
+                    .height(36)
+                    .margin(top: 8)
+                    .justifyContent(FlexAlign.Center)
+                    .backgroundColor(0x1A317AFF)
+                    .borderRadius(8)
+                    .onClick({ _evt => this.onSponsoredMessageTap() })
+                }
+            }
+            .width(82.percent)
+            .alignItems(HorizontalAlign.Start)
+            .padding(left: 12, right: 12, top: 8, bottom: 10)
+            .backgroundColor(this.msgBubbleInColorMirror)
+            .borderRadius(16)
+        }
+        .width(100.percent)
+        .justifyContent(FlexAlign.Start)
+        .padding(left: 8, right: 8, top: 4, bottom: 6)
+        .onVisibleAreaChange([0.5], { isVisible: Bool, _ratio: Float64 =>
+            if (isVisible) {
+                this.reportSponsoredView()
+            }
+        })
     }
 
     private func openWebUrl(url: String): Unit {

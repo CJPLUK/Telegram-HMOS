@@ -46,16 +46,6 @@
         "name": "ohos.permission.READ_CONTACTS",
         "reason": "$string:perm_contacts_reason",
         "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" }
-      },
-      {
-        "name": "ohos.permission.WRITE_CONTACTS",
-        "reason": "$string:perm_contacts_reason",
-        "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" }
-      },
-      {
-        "name": "ohos.permission.READ_IMAGEVIDEO",
-        "reason": "$string:perm_photolibrary_reason",
-        "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" }
       }
     ],
     "abilities": [

@@ -50,7 +50,6 @@ public class AddContactPage {
     @StorageLink["presentationStrings"] var sourceLocalizationPresentation: PresentationStringsSnapshot = currentPresentationStrings()
     // ===== iOS NewContactScreen 模式（Contacts 页右上角 +）=====
     @State var isNewContactMode: Bool = false
-    @State var syncContactToPhone: Bool = true
     // iOS NewContactScreen PhoneInputItem：国家行 + 区号前缀，提交号码 = 区号 + 本地号码
     @State var ncCountryName: String = "China mainland"
     @State var ncCountryCode: String = "+86"
@@ -195,32 +194,26 @@ public class AddContactPage {
     }
 
     /**
-     * iOS NewContactScreen.complete 的本地等价流程：
-     * 1. importContact 写 Telegram；2. Sync to Phone 开启时写系统通讯录；
-     * 任一路径成功即完成，Telegram 导入成功时通知 Contacts 列表刷新。
+     * iOS NewContactScreen.complete 的本地等价流程：importContact 写 Telegram，
+     * 成功后通知 Contacts 列表刷新。iOS 的 Sync to Phone（同时写系统通讯录）不移植：
+     * 它需要受限权限 WRITE_CONTACTS，本应用不申请。
      */
     private func saveNewContact(): Unit {
         if (this.isAdding || !this.newContactInputValid()) { return }
         let first = this.firstName.trimAscii()
         let last = this.lastName.trimAscii()
         let phone = this.newContactFullPhone()
-        let syncToPhone = this.syncContactToPhone
         this.isAdding = true
         this.errorText = ""
         let _ = spawn {
             let imported = getRealContactService().importContact(phone, first, last)
-            let savedToPhone = if (syncToPhone) {
-                getContactsHelperUtils().addSystemContact(first, last, phone)
-            } else {
-                false
-            }
             let importedToTelegram = imported.isSome()
             if (importedToTelegram) {
                 setContactsNeedRefresh()
             }
             launch {
                 this.isAdding = false
-                if (importedToTelegram || savedToPhone) {
+                if (importedToTelegram) {
                     routerPop()
                 } else {
                     this.errorText = "This phone number is not registered on Telegram."
@@ -905,24 +898,6 @@ public class AddContactPage {
                     .backgroundColor(0xFFFFFFFF)
                     .borderRadius(16)
                     .margin(top: 12)
-
-                    // iOS 默认开启 Sync to Phone。
-                    Row {
-                        Text("Sync to Phone")
-                            .fontSize(17)
-                            .fontColor(0xFF000000)
-                            .layoutWeight(1)
-                        Toggle(ToggleType.Switch, isOn: this.syncContactToPhone)
-                            .selectedColor(0xFF34C759)
-                            .onChange({ value: Bool => this.syncContactToPhone = value })
-                    }
-                    .width(100.percent)
-                    .height(52)
-                    .padding(left: 16, right: 12)
-                    .backgroundColor(0xFFFFFFFF)
-                    .borderRadius(16)
-                    .margin(top: 12)
-                    .alignItems(VerticalAlign.Center)
 
                     if (this.errorText.size > 0) {
                         Text(this.errorText)

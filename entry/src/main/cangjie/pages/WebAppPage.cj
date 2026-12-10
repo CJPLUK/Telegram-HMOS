@@ -458,7 +458,7 @@ public class WebAppPage {
      */
     private func handleBiometryRequestAuth(data: String): Unit {
         let reason = extractJsonStringField(data, "reason")
-        let authReason = if (reason.size > 0) { reason } else { "Telegram authentication" }
+        let authReason = if (reason.size > 0) { reason } else { "Confirm your identity" }
         let lam = getLocalAuthManager()
         let biometryType = lam.getBiometricType()
         Hilog.info(0, "CjTelegram", "[WebAppPage] biometry_request_auth reason=${authReason}")

@@ -20,7 +20,7 @@ import ohos_app_cangjie_entry.services.{
     CHAIN_TRACE_LOGS}
 import ohos_app_cangjie_entry.bindings.setEmojiGridProviders
 import ohos_app_cangjie_entry.interop.callArk
-import ohos_app_cangjie_entry.router.routerPush
+import ohos_app_cangjie_entry.router.{routerPush, PAID_FEATURES_ENABLED}
 import std.collection.{ArrayList, HashMap, HashSet}
 import std.sync.*
 import std.time.*
@@ -1798,6 +1798,7 @@ public class EmojiPicker {
             getUndoToastService().showUndo(
                 "Subscribe to Telegram Premium to unlock premium emoji.",
                 actionText: "More",
+                showAction: PAID_FEATURES_ENABLED,
                 durationMs: 5000,
                 onUndo: { => routerPush("PremiumDemoPage", "animatedEmoji") }
             )

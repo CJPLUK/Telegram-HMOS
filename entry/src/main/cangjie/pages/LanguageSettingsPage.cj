@@ -131,6 +131,7 @@ public class LanguageSettingsPage {
 
     private func toggleTranslateChats(value: Bool): Unit {
         if (!this.isPremium) {
+            if (!PAID_FEATURES_ENABLED) { return }
             // iOS PremiumDemoScreen(subject: .translation).
             this.translationPremiumStage = 0
             this.showTranslationPremiumSheet = true
@@ -372,8 +373,12 @@ public class LanguageSettingsPage {
                             this.sectionTitle(this.text("Localization_TranslateMessages", "Translate Messages"))
                             Column {
                                 this.translateRow(this.text("Localization_ShowTranslate", "Show Translate Button"), this.translationSettings.showTranslate, false, { v: Bool => this.toggleShowTranslate(v) })
-                                Divider().strokeWidth(0.5).color(0xFFD7D7DA).margin(left: 16)
-                                this.translateRow(this.text("Localization_TranslateEntireChat", "Translate Entire Chats"), if (this.isPremium) { this.translationSettings.translateChats } else { false }, !this.isPremium, { v: Bool => this.toggleTranslateChats(v) })
+                                // For accounts without Premium this row is only a locked upsell
+                                // whose sheet embeds PremiumPage directly, bypassing the router gate.
+                                if (this.isPremium || PAID_FEATURES_ENABLED) {
+                                    Divider().strokeWidth(0.5).color(0xFFD7D7DA).margin(left: 16)
+                                    this.translateRow(this.text("Localization_TranslateEntireChat", "Translate Entire Chats"), if (this.isPremium) { this.translationSettings.translateChats } else { false }, !this.isPremium, { v: Bool => this.toggleTranslateChats(v) })
+                                }
                                 if (this.translationSettings.showTranslate || (this.isPremium && this.translationSettings.translateChats)) {
                                     Divider().strokeWidth(0.5).color(0xFFD7D7DA).margin(left: 16)
                                     this.doNotTranslateRow()

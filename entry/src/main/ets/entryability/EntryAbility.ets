@@ -1,7 +1,6 @@
 import { AbilityConstant, UIAbility, Want, Configuration } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
-import { notificationManager } from '@kit.NotificationKit';
 import { registerAllCapabilities } from '../interop/InteropRegistry';
 import { appStartup, dispatchEvent } from 'libohos_app_cangjie_entry.so';
 import { InteropEvent } from '../interop/InteropContract';
@@ -99,15 +98,9 @@ export default class EntryAbility extends UIAbility {
       this.pendingNotificationClick = '';
     }
 
-    // CALL-BG: 首启请求通知授权——后台/桌面来电靠通知横幅+铃声触达（消息通知同理）。
-    // 未授权时 isNotificationEnabled=false → 弹系统授权窗；已授权/被拒则静默。
-    notificationManager.isNotificationEnabled().then((enabled: boolean) => {
-      if (!enabled) {
-        notificationManager.requestEnableNotification(this.context)
-          .then(() => hilog.info(0x0000, 'testTag', 'notification permission granted'))
-          .catch(() => hilog.info(0x0000, 'testTag', 'notification permission declined'));
-      }
-    }).catch(() => {});
+    // The notification permission is requested from cangjie through NOTIF_REQUEST_ENABLE once the
+    // privacy policy has been accepted (AppStartup.startConsentGatedServices), not here: a system
+    // permission prompt must not appear before the first-launch consent screen.
 
     windowStage.loadContent('pages/Home', (err) => {
       if (err.code) {

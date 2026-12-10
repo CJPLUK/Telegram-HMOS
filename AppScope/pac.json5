@@ -1,0 +1,152 @@
+{
+  // Privacy manifest. AppGallery Connect reads this file to pre-fill the
+  // privacy labels shown on the app's store page, so it must stay in step with
+  // what the app really sends to the Telegram servers and with the privacy
+  // policy text in PrivacyPolicyPage.
+  "dataProcess": [
+    {
+      "dataType": "Identifiers",
+      "dataLabels": [
+        {
+          // Telegram user id of the signed-in account.
+          "label": "User identifiers",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        },
+        {
+          // Push Kit token registered with Telegram to deliver notifications.
+          "label": "Other device identifiers",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        }
+      ]
+    },
+    {
+      "dataType": "Basic information",
+      "dataLabels": [
+        {
+          "label": "Phone number",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        },
+        {
+          "label": "Name",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        },
+        {
+          // Username, bio, profile photo, birthday if the user sets them.
+          "label": "Account information",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        }
+      ]
+    },
+    {
+      "dataType": "Contact information",
+      "dataLabels": [
+        {
+          // Only when the user turns on contact sync.
+          "label": "Contact list",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        }
+      ]
+    },
+    {
+      "dataType": "Location information",
+      "dataLabels": [
+        {
+          // Only when the user shares a location or live location in a chat.
+          "label": "GPS location",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        }
+      ]
+    },
+    {
+      "dataType": "Device information",
+      "dataLabels": [
+        {
+          // Device model and system version shown under Active Sessions.
+          "label": "OS information",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        },
+        {
+          "label": "IP address",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        }
+      ]
+    },
+    {
+      "dataType": "User content",
+      "dataLabels": [
+        {
+          "label": "Text information",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        },
+        {
+          "label": "Image or video",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        },
+        {
+          // Voice messages and calls.
+          "label": "Audio recording",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        },
+        {
+          // Files, stickers, polls and other message types.
+          "label": "Other communication content",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        },
+        {
+          "label": "Search keywords",
+          "purposes": ["App functionality", "Cross-border transfer"],
+          "userLinked": true,
+          "tracking": false
+        }
+      ]
+    }
+  ],
+  "specialAPIs": [
+    {
+      // Downloaded-file lists and cache clean-up read file size and times.
+      "apiType": "File timestamp APIs",
+      "reasons": ["Display to user on-device", "Access file metadata in-app"]
+    },
+    {
+      // Monotonic clock for MTProto time sync and timeouts.
+      "apiType": "System boot time APIs",
+      "reasons": ["Measure time on-device"]
+    },
+    {
+      // Storage Usage screen and pre-download space checks.
+      "apiType": "Disk space APIs",
+      "reasons": ["Display to user on-device", "Write or delete file on-device"]
+    },
+    {
+      // Session, settings and caches kept in the app's own preferences.
+      "apiType": "User preferences APIs",
+      "reasons": ["Access preferences data in-app"]
+    }
+  ]
+}

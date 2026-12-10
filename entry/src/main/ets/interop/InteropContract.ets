@@ -39,9 +39,15 @@ export class InteropMethod {
   static readonly IAP_RECEIPT: string = 'iap.receipt';
   static readonly SCAN_DECODE_FILE: string = 'scan.decodeFile';
   static readonly SCAN_PICK_ALBUM: string = 'scan.pickAlbum';
+  static readonly SCAN_CAMERA_START: string = 'scan.cameraStart';
+  static readonly SCAN_CAMERA_NEXT_CODE: string = 'scan.cameraNextCode';
+  static readonly SCAN_CAMERA_STOP: string = 'scan.cameraStop';
+  static readonly SCAN_CAMERA_TORCH: string = 'scan.cameraTorch';
   static readonly PICK_PHOTO_ALBUM: string = 'photo.pickAlbum';
   static readonly PICK_CONTACTS: string = 'contact.pick';
   static readonly ADD_CONTACT_VIA_UI: string = 'contact.addViaUi';
+  static readonly QUERY_DEVICE_CONTACTS: string = 'contact.queryAll';
+  static readonly CONTACTS_PERMISSION_ON_SETTING: string = 'contact.permissionOnSetting';
   static readonly COMPONENT_SNAPSHOT_CAPTURE: string = 'componentSnapshot.capture';
   static readonly COMPONENT_SNAPSHOT_RELEASE: string = 'componentSnapshot.release';
   // 后台来电上报系统通话界面（Call Service Kit，iOS CallKit 等价），见 impls/VoipCallImpl.ets

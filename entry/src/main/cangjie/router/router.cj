@@ -13,7 +13,11 @@ private func routerCall(name: String, route: String): Unit {
     callArkOnJSTask(name, route, { _ => () })
 }
 
+// Purchase screens are refused here while PAID_FEATURES_ENABLED is off (see
+// paid_features.cj). The check comes before setPending / setArrivalRoot so a
+// refused navigation leaves no stale parameter behind.
 public func routerPush(route: String, paramJson: String): Unit {
+    if (isPaidRouteBlocked(route)) { return }
     setPending(route, paramJson)
     setArrivalRoot(route, false)
     routerCall(ROUTER_PUSH, route)
@@ -28,6 +32,7 @@ public func routerPop(): Unit {
 }
 
 public func routerReplace(route: String, paramJson: String): Unit {
+    if (isPaidRouteBlocked(route)) { return }
     setPending(route, paramJson)
     setArrivalRoot(route, true)
     routerCall(ROUTER_REPLACE, route)
@@ -40,6 +45,7 @@ public func routerReplace(route: String, paramJson: String): Unit {
 // 抹掉新页面的返回入口。routerReplaceTop 不进入本文件「已核对的 root 集合」
 // （它到达的路由恒非栈底）。
 public func routerReplaceTop(route: String, paramJson: String): Unit {
+    if (isPaidRouteBlocked(route)) { return }
     setPending(route, paramJson)
     setArrivalRoot(route, false)
     routerCall(ROUTER_REPLACE_TOP, route)

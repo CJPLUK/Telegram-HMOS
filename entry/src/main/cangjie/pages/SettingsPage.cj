@@ -4,7 +4,6 @@ import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, current
 
 import ohos_app_cangjie_entry.core.storage.trSource
 import std.collection.ArrayList
-import std.time.DateTime
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.resource.__GenerateResource__
@@ -135,12 +134,8 @@ public class SettingsPage {
     @State var avatarExpanded: Bool = false
     @State var avatarExpandedDetailsVisible: Bool = false
     @State var avatarPhotos: ArrayList<String> = ArrayList<String>()
-    // Kept only as the backing type of the legacy, unmounted sheet builder.
-    // The active flow uses PhotoViewPicker and never populates this collection.
-    @State var avatarPickerAssets: ArrayList<MediaPickerAsset> = ArrayList<MediaPickerAsset>()
     @State var avatarPhotoIndex: Int32 = 0
     @State var showAvatarActionSheet: Bool = false
-    @State var avatarSheetShowsLibrary: Bool = false
     @State var showLogoutDialog: Bool = false
     @State var toastMessage: String = ""
     @State var showToast: Bool = false
@@ -547,6 +542,7 @@ public class SettingsPage {
     }
 
     private func showPremiumSection(): Bool {
+        if (!PAID_FEATURES_ENABLED) { return false }
         return this.matchesSearch("Premium") || this.matchesSearch("Stars") || this.matchesSearch("Business") || this.matchesSearch("Gift")
     }
 
@@ -891,189 +887,15 @@ public class SettingsPage {
         return "${phone} • @${this.addressName}"
     }
 
+    // The sheet never reads the photo library itself: "Set New Photo" opens the
+    // system photo picker, which needs no permission and returns only what the
+    // user picks.
     private func presentAvatarActionSheet(): Unit {
-        this.avatarSheetShowsLibrary = getPermissionsService().hasFullPhotoLibraryAccess()
         this.showAvatarActionSheet = true
-        if (!this.avatarSheetShowsLibrary) {
-            return
-        }
-        let _ = spawn {
-            match (getGlobalAbilityContext()) {
-                case Some(ctx) =>
-                    let assets = getMediaPickerService().fetchAllAssets(ctx, limit: 30)
-                    launch { this.avatarPickerAssets = assets }
-                case None => ()
-            }
-        }
-    }
-
-    private func chooseAvatarPickerAsset(asset: MediaPickerAsset): Unit {
-        this.showAvatarActionSheet = false
-        let assetUri = asset.uri
-        let _ = spawn {
-            match (getGlobalAbilityContext()) {
-                case Some(ctx) =>
-                    match (getMediaPickerService().fetchAvatarEditingImage(ctx, assetUri)) {
-                        case Some(pixelMap) =>
-                            // Keep the editor input close to the source-side highQualityFormat image.
-                            // The 1280 upload limit is applied only when the completed edit is saved.
-                            let bytes = getImageCompressionService().compressPixelMapToJpeg(pixelMap, UInt8(98))
-                            pixelMap.release()
-                            if (!bytes.isEmpty()) {
-                                let filesDir = getAppFilesDir()
-                                if (filesDir.size > 0) {
-                                    let editDir = filesDir + "/avatar_edits"
-                                    try { FileIo.mkdir(editDir) } catch (_e: Exception) {}
-                                    let stamp = DateTime.now().toUnixTimeStamp().toSeconds()
-                                    let editPath = editDir + "/avatar_pick_${stamp}.jpg"
-                                    try {
-                                        let outFile = FileIo.open(editPath, mode: 0o1101)
-                                        FileIo.write(outFile.fd, bytes)
-                                        FileIo.close(outFile)
-                                        launch { routerPush("MediaEditorScreen", "avatar|file://" + editPath) }
-                                        return
-                                    } catch (_e: Exception) {}
-                                }
-                            }
-                        case None => ()
-                    }
-                case None => ()
-            }
-            launch { this.showToastMsg("Could not read this photo") }
-        }
     }
 
     @Builder
-    private func avatarActionSheetOverlay() {
-        Column {
-            Row {
-                Column {
-                    Text("×")
-                        .fontSize(this.scaledFontSize(38))
-                        .fontWeight(FontWeight.Normal)
-                        .fontColor(this.presentation.textColor)
-                        .textAlign(TextAlign.Center)
-                }
-                .width(48)
-                .height(48)
-                .borderRadius(24)
-                .backgroundColor(this.presentation.backgroundColor)
-                .justifyContent(FlexAlign.Center)
-                .onClick({ _ => this.showAvatarActionSheet = false })
-
-                Column {
-                    Text("Recents ⌄")
-                        .fontSize(this.scaledFontSize(18))
-                        .fontWeight(FontWeight.Bold)
-                        .fontColor(this.presentation.textColor)
-                    Text(trSource("Set new profile photo"))
-                        .fontSize(this.scaledFontSize(14))
-                        .fontColor(this.presentation.secondaryTextColor)
-                        .margin(top: 1)
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Center)
-
-                Column { }
-                    .width(48)
-                    .height(48)
-            }
-            .width(100.percent)
-            .height(70)
-            .padding(left: 16, right: 16)
-            .alignItems(VerticalAlign.Center)
-
-            Grid {
-                GridItem {
-                    Column {
-                        Image(@r(app.media.chatroom_ic_emoji))
-                            .width(42)
-                            .height(42)
-                            .fillColor(0xFFFFFFFF)
-                        Text(trSource("Use an Emoji"))
-                            .fontSize(this.scaledFontSize(14))
-                            .fontColor(0xFFFFFFFF)
-                            .margin(top: 5)
-                    }
-                    .width(100.percent)
-                    .height(100.percent)
-                    .justifyContent(FlexAlign.Center)
-                    .alignItems(HorizontalAlign.Center)
-                    .linearGradient(
-                        angle: 145.0,
-                        colors: [
-                            (Color(UInt32(0xFF82786B)), 0.0),
-                            (Color(UInt32(0xFF4F493F)), 1.0)
-                        ]
-                    )
-                    .onClick({ _ =>
-                        this.showAvatarActionSheet = false
-                        routerPush("EmojiStatusPickerPage", "avatar")
-                    })
-                }
-                .aspectRatio(1.0)
-
-                ForEach(this.avatarPickerAssets, itemGenerator: { asset: MediaPickerAsset, _idx: Int64 =>
-                    GridItem {
-                        Image(asset.uri)
-                            .width(100.percent)
-                            .height(100.percent)
-                            .objectFit(ImageFit.Cover)
-                            .onClick({ _ => this.chooseAvatarPickerAsset(asset) })
-                    }
-                    .aspectRatio(1.0)
-                })
-            }
-            .width(100.percent)
-            .height(430)
-            .columnsTemplate("1fr 1fr 1fr")
-            .columnsGap(1)
-            .rowsGap(1)
-            .scrollBar(BarState.Off)
-
-            if (this.avatarPickerAssets.isEmpty()) {
-                Text("Choose from Photo Library")
-                    .fontSize(this.scaledFontSize(17))
-                    .fontColor(this.presentation.accentColor)
-                    .height(48)
-                    .width(100.percent)
-                    .textAlign(TextAlign.Center)
-                    .onClick({ _ =>
-                        this.showAvatarActionSheet = false
-                        this.pickAvatarFromSystemAlbum()
-                    })
-            }
-
-            if (this.canExpandAvatar()) {
-                Text(trSource("Remove Photo"))
-                    .fontSize(this.scaledFontSize(17))
-                    .fontColor(0xFFFF3B30)
-                    .height(50)
-                    .width(100.percent)
-                    .textAlign(TextAlign.Center)
-                    .onClick({ _ =>
-                        this.showAvatarActionSheet = false
-                        this.deleteCurrentAvatar()
-                    })
-            }
-        }
-        .width(100.percent)
-        .height(600)
-        .backgroundColor(this.presentation.cardColor)
-        .borderRadius(topLeft: 22, topRight: 22)
-    }
-
-    @Builder
-    private func avatarSheetContent() {
-        if (this.avatarSheetShowsLibrary) {
-            this.avatarActionSheetOverlay()
-        } else {
-            this.avatarFallbackActionSheetOverlay()
-        }
-    }
-
-    @Builder
-    private func avatarFallbackActionSheetOverlay() {
+    private func avatarActionSheetContent() {
         Column {
             Column {
                 Text("Set New Photo")
@@ -1215,7 +1037,7 @@ public class SettingsPage {
     }
 
     private func showHelpSection(): Bool {
-        return this.matchesSearch("Question") || this.matchesSearch("FAQ") || this.matchesSearch("Features")
+        return this.matchesSearch("Question") || this.matchesSearch("FAQ") || this.matchesSearch("Features") || this.matchesSearch("Privacy Policy")
     }
 
     private func updateSearchResults(query: String): Unit {
@@ -2646,6 +2468,14 @@ public class SettingsPage {
                             value: "",
                             onClick: { => this.openTelegramFeatures() }
                         )
+                        ItemListSeparator(leftInset: 61)
+                        // The app's own policy, the same page as on the first-launch consent screen.
+                        ItemListDisclosureRow(
+                            icon: @r(app.media.setroot_privacy),
+                            title: trSource("Privacy Policy"),
+                            value: "",
+                            onClick: { => routerPush("PrivacyPolicyPage") }
+                        )
                     }
                     .backgroundColor(this.presentation.cardColor)
                     .borderRadius(10)
@@ -2916,7 +2746,7 @@ public class SettingsPage {
         .padding(top: if (this.avatarExpanded) { 0.0 } else { getSafeAreaTop() },
             bottom: getSafeAreaBottom())
         .onAreaChange({ _: Area, newArea: Area => this.settingsWidthVp = newArea.width.value })
-        .bindSheet(this.showAvatarActionSheet, this.avatarSheetContent, options: SheetOptions(
+        .bindSheet(this.showAvatarActionSheet, this.avatarActionSheetContent, options: SheetOptions(
             backgroundColor: Color.Transparent,
             onDisappear: { => launch { this.showAvatarActionSheet = false } },
             height: SheetSize.FitContent,

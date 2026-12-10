@@ -100,7 +100,7 @@ public class WebBrowserOption {
  */
 public func webBrowserOptions(): Array<WebBrowserOption> {
     return [
-        WebBrowserOption("", "Telegram", true),
+        WebBrowserOption("", "In-App Browser", true),
         WebBrowserOption("system", "Default Browser", false)
     ]
 }
@@ -129,7 +129,7 @@ public func webBrowserOptions(): Array<WebBrowserOption> {
  */
 public func webBrowserSelectionLabel(): String {
     if (!currentOpenExternalBrowser()) {
-        return "Telegram"
+        return "In-App Browser"
     }
     var identifier = getBrowserService().getDefaultBrowserId()
     if (identifier == "") {
@@ -140,7 +140,7 @@ public func webBrowserSelectionLabel(): String {
             return option.title
         }
     }
-    return "Telegram"
+    return "In-App Browser"
 }
 
 /**
@@ -941,13 +941,13 @@ public class WebBrowserSettingsPage {
     @Builder
     func buildTelegramOptionRow() {
         Row {
-            Image(@r(app.media.appicon_classic))
+            Image(@r(app.media.startIcon))
                 .width(29)
                 .height(29)
                 .borderRadius(5)
                 .clip(true)
                 .margin(right: 16)
-            Text(trSource("Telegram"))
+            Text("In-App Browser")
                 .fontSize(17)
                 .fontColor(ITEM_LIST_TEXT_PRIMARY)
                 .layoutWeight(1)
@@ -1337,7 +1337,7 @@ public class WebBrowserSettingsPage {
                         .clip(true)
                         .margin(left: 16, right: 16)
 
-                        ItemListSectionFooter(text: "Open links inside Telegram instead of your default browser for more privacy.")
+                        ItemListSectionFooter(text: "Open links inside the app instead of your default browser for more privacy.")
 
                         // ══════════ 分节 2 — Clear Cookies（FIX-2）══════════
                         Column {
@@ -1353,7 +1353,7 @@ public class WebBrowserSettingsPage {
                         .clip(true)
                         .margin(left: 16, right: 16, top: 24)
 
-                        ItemListSectionFooter(text: "Delete all cookies in the Telegram in-app browser. This action will sign you out of most websites.")
+                        ItemListSectionFooter(text: "Delete all cookies in the in-app browser. This action will sign you out of most websites.")
 
                         // ══════════ 分节 3 — 域名例外（FIX-6）══════════
                         // 空态只有"分节头 + Add Website 行 + 页脚"：不渲染任何"无例外/暂无结果"
@@ -1474,7 +1474,7 @@ public class WebBrowserSettingsPage {
         // 拼写是 onDisAppear（大写 A）——cangjie-kb `cj-universal-event-appear`
         // 「挂载卸载事件」逐字给出 `func onDisAppear(?() -> Unit)`；写成 `onDisappear`
         // 编译期报 "'onDisappear' is not a member of class 'Stack'"（本轮实测）。
-        // 既有调用点见 pages/MediaPickerScreen.cj:309、pages/IncomingCallFullscreenPage.cj:398。
+        // 既有调用点见 pages/IncomingCallFullscreenPage.cj:398。
         .onDisAppear({ =>
             // 离屏时收掉未到点的提示条定时器并即时隐藏，避免回来时看到一条永不消失的提示条。
             this.cancelInfoToastTimer()

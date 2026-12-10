@@ -7,16 +7,16 @@ import ohos.business_exception.BusinessException
 /**
  * PermissionsService — 统一 OS 级权限管理
  *
- * 管理相机、麦克风、通讯录、位置、通知、相册等权限的检查与申请。
+ * 管理相机、麦克风、通讯录、位置、通知等权限的检查与申请。
  * 复用 LocationService（位置）、ContactsHelperUtils（通讯录），不重复实现。
  *
  * 权限类型与 OHOS 权限映射:
  * - Camera: ohos.permission.CAMERA
  * - Microphone: ohos.permission.MICROPHONE
- * - Contacts: READ_CONTACTS + WRITE_CONTACTS (委托 ContactsHelperUtils)
+ * - Contacts: READ_CONTACTS (委托 ContactsHelperUtils)
  * - Location: APPROXIMATELY_LOCATION + LOCATION (委托 LocationService)
- * - PhotoLibrary: READ_IMAGEVIDEO 只用于用户明确允许后的图库读取；保存到相册继续使用
- *   photoAccessHelper.showAssetsCreationDialog，不申请 WRITE_IMAGEVIDEO。
+ * - 相册没有对应的权限类型：选图走系统图片选择器，保存走
+ *   photoAccessHelper.showAssetsCreationDialog，两者都不需要声明或申请权限。
  * - Notifications: 通知能力由 NotificationManager 管理，本服务提供占位接口
  */
 
@@ -25,7 +25,6 @@ public enum PermissionType {
     | Microphone
     | Contacts
     | Location
-    | PhotoLibrary
     | Notifications
 }
 
@@ -60,7 +59,6 @@ public class PermissionsService {
             case PermissionType.Microphone => return this.checkMicrophonePermission()
             case PermissionType.Contacts => return getContactsHelperUtils().checkContactsPermission()
             case PermissionType.Location => return this.isLocationGranted()
-            case PermissionType.PhotoLibrary => return this.checkPhotoLibraryPermission()
             case PermissionType.Notifications => return this.checkNotificationsPermission()
         }
     }
@@ -75,7 +73,6 @@ public class PermissionsService {
             case PermissionType.Microphone => this.requestMicrophonePermission(onResult)
             case PermissionType.Contacts => getContactsHelperUtils().requestContactsPermission(onResult)
             case PermissionType.Location => ensureLocationPermission(onResult)
-            case PermissionType.PhotoLibrary => this.requestPhotoLibraryPermission(onResult)
             case PermissionType.Notifications => this.requestNotificationsPermission(onResult)
         }
     }
@@ -105,13 +102,8 @@ public class PermissionsService {
             case PermissionType.Microphone => return this.boolToStatusCode(this.checkMicrophonePermission())
             case PermissionType.Location => return this.locationStatusCode()
             case PermissionType.Contacts => return this.contactsStatusCode()
-            case PermissionType.PhotoLibrary => return this.photoLibraryStatusCode()
             case PermissionType.Notifications => return this.boolToStatusCode(this.checkNotificationsPermission())
         }
-    }
-
-    public func hasFullPhotoLibraryAccess(): Bool {
-        return this.photoLibraryStatusCode() == 0
     }
 
     private func boolToStatusCode(granted: Bool): Int64 {
@@ -252,69 +244,6 @@ public class PermissionsService {
             case LocationPermissionStatus.Granted => return true
             case _ => return false
         }
-    }
-
-    // ==================== PhotoLibrary ====================
-    // PhotoLibrary（读取路径）：只在 module.json5 确实声明 READ_IMAGEVIDEO 时呈现
-    // 可申请状态，避免未声明构建误导用户进入一个永远无法完成的授权流程。
-    private func photoLibraryStatusCode(): Int64 {
-        try {
-            let bundleInfo = BundleManager.getBundleInfoForSelf(
-                BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION | BundleFlag.GET_BUNDLE_INFO_WITH_REQUESTED_PERMISSION
-            )
-            var photoLibraryDeclared = false
-            for (i in 0..bundleInfo.reqPermissionDetails.size) {
-                if (bundleInfo.reqPermissionDetails[i].name == "ohos.permission.READ_IMAGEVIDEO") {
-                    photoLibraryDeclared = true
-                }
-            }
-            if (!photoLibraryDeclared) {
-                return 3
-            }
-            match (this.checkPhotoLibraryPermissionStatus()) {
-                case PermissionStatus.Granted => return 0
-                case PermissionStatus.Denied => return 1
-                case PermissionStatus.NotRequested => return 2
-                case PermissionStatus.Unreachable => return 3
-                case PermissionStatus.Error => return 4
-            }
-        } catch (e: Exception) {
-            Hilog.info(0, "CjTelegram", "[PermissionsService] photoLibraryStatusCode error: ${e}")
-            return 3
-        }
-    }
-
-    /**
-     * 检查相册读取权限状态（三态：已授权 / 已拒绝 / 未请求），逐字对位
-     * checkContactsPermissionStatus()，只把探测权限名换成 READ_IMAGEVIDEO。
-     * 供 photoLibraryStatusCode() 委托，覆盖 photoAccessHelper.getAssets 等读取路径。
-     */
-    private func checkPhotoLibraryPermissionStatus(): PermissionStatus {
-        try {
-            let atManager = AbilityAccessCtrl.createAtManager()
-            let bundleInfo = BundleManager.getBundleInfoForSelf(BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)
-            let readStatus = atManager.checkAccessToken(bundleInfo.appInfo.accessTokenId, "ohos.permission.READ_IMAGEVIDEO")
-            if (readStatus == GrantStatus.PermissionGranted) {
-                return PermissionStatus.Granted
-            }
-            // 同 checkContactsPermissionStatus()：checkAccessToken 返回 PermissionDenied
-            // 同时覆盖"未请求"和"已拒绝"，无法精确区分；实践中返回 NotRequested。
-            return PermissionStatus.NotRequested
-        } catch (e: Exception) {
-            Hilog.info(0, "CjTelegram", "[PermissionsService] checkPhotoLibraryStatus error: ${e}")
-            return PermissionStatus.Error
-        }
-    }
-
-    private func checkPhotoLibraryPermission(): Bool {
-        match (this.checkPhotoLibraryPermissionStatus()) {
-            case PermissionStatus.Granted => return true
-            case _ => return false
-        }
-    }
-
-    private func requestPhotoLibraryPermission(onResult: (Bool) -> Unit): Unit {
-        this.requestSinglePermission("ohos.permission.READ_IMAGEVIDEO", "Photos and videos", onResult)
     }
 
     // ==================== Notifications ====================

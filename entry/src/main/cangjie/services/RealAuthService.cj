@@ -729,6 +729,12 @@ public class RealAuthService {
         let logoutReq = AuthLogOut()
         let _ = client.sendRequest(logoutReq.toBytes())
 
+        // 已上传通讯录的本地记录含联系人姓名和号码，随会话一起删除。
+        match (this.currentUser) {
+            case Some(user) => getDeviceContactsSyncService().clearImportedState(user.id)
+            case None => ()
+        }
+
         this.state = RealAuthState.Unauthorized
         this.currentUser = None
         this.phoneCodeHash = ""

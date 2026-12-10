@@ -603,7 +603,8 @@ public class DevicesPage {
     // TC-0134-round9 F-2（diag-suite_settings_privacy-TC-0134-round9.md §6.2）：此前本方法
     // 只有一行 routerPush，整条相机权限门在代码里根本不存在——权限未授予时用户被直接推进
     // 一个开不了相机的死屏（源侧此时停在本屏弹 alert，从不 push）。门放在调用方与源侧一致：
-    // QrCodeScanScreen.swift 自身零 DeviceAccess 检查，故本轮也不往 QrScannerPage.cj 加检查。
+    // QrCodeScanScreen.swift 自身零 DeviceAccess 检查；QrScannerPage.cj 后来为另外两个不设门的
+    // 入口补了一道自检，本页先授权后 push，那道自检对本入口直接放行。
     // 消费既有统一引擎 services/DeviceAccessService.cj（对位源侧 DeviceAccess.swift），
     // 不在本页手写第二份 AbilityAccessCtrl 逻辑。
     // 源侧两条未授权路径（.notDetermined 弹系统窗、拒绝后 alert；.denied/.restricted 直接
@@ -650,7 +651,7 @@ public class DevicesPage {
         )
         uiCtx.showAlertDialog(AlertDialogParamWithOptions(
             title: "Please Allow Access",
-            message: "Telegram needs access to your camera to scan QR codes.\n\nOpen your device's Settings > Privacy > Camera and set Telegram to ON.",
+            message: "The app needs access to your camera to scan QR codes.\n\nOpen your device's Settings > Privacy > Camera and turn it on for this app.",
             autoCancel: true,
             buttons: [notNowBtn, settingsBtn],
             buttonDirection: DialogButtonDirection.Horizontal,

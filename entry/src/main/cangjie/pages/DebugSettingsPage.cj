@@ -957,7 +957,7 @@ public class DebugSettingsPage {
     func buildInfoSection() {
         Column {
             // 源侧两行纯文本、不可点击、恒在列表末尾（`:1530-1535`、`:1652`）。
-            Text("com.hmcangjie.telegram")
+            Text("com.hmcangjie.messenger")
                 .fontSize(13)
                 .fontColor(0x8E8E93)
                 .width(100.percent)

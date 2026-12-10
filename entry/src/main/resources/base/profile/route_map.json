@@ -421,16 +421,6 @@
       "buildFunction": "mediaEditorScreenBuilder"
     },
     {
-      "name": "MediaGroupsScreen",
-      "pageSourceFile": "src/main/ets/pages/MediaGroupsScreen.ets",
-      "buildFunction": "mediaGroupsScreenBuilder"
-    },
-    {
-      "name": "MediaPickerScreen",
-      "pageSourceFile": "src/main/ets/pages/MediaPickerScreen.ets",
-      "buildFunction": "mediaPickerScreenBuilder"
-    },
-    {
       "name": "MessageStatsScreen",
       "pageSourceFile": "src/main/ets/pages/MessageStatsScreen.ets",
       "buildFunction": "messageStatsScreenBuilder"
@@ -569,6 +559,11 @@
       "name": "PremiumTermsPage",
       "pageSourceFile": "src/main/ets/pages/PremiumTermsPage.ets",
       "buildFunction": "premiumTermsPageBuilder"
+    },
+    {
+      "name": "PrivacyPolicyPage",
+      "pageSourceFile": "src/main/ets/pages/PrivacyPolicyPage.ets",
+      "buildFunction": "privacyPolicyPageBuilder"
     },
     {
       "name": "PrivacySettingsPage",

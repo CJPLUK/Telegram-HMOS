@@ -18,6 +18,7 @@ import ohos_app_cangjie_entry.services.fireTabRetap
 // TC-0019 返修（diag-suite_session_shell-TC-0019.md 修法方向 FIX-2）：tab 角标取值链依赖。
 import ohos_app_cangjie_entry.services.{getPermissionsService, PermissionType}
 import ohos_app_cangjie_entry.services.isDeviceContactsSyncEnabled
+import ohos_app_cangjie_entry.services.getDeviceContactsSyncService
 import ohos_app_cangjie_entry.services.ApplicationSpecificGlobalNotice
 import ohos_app_cangjie_entry.services.{getDeviceAccessService, DeviceAccessType, shouldDisplayNotificationsPermissionWarning}
 import ohos_app_cangjie_entry.services.{getTelegramCoreAccountManagerService, MultiAccountEntry, getUserPhotoService}
@@ -313,6 +314,12 @@ public class MainTabPage {
         if (this.loaded) { return }
         this.loaded = true
         registerTabModalOverlayHandler({ active: Bool => this.tabModalOverlayActive = active })
+        // 通讯录同步的启动触发点（iOS DeviceContactDataManager 同样延后几秒再读）。
+        // 未授权或“Sync Contacts”关闭时直接返回；通讯录没变时不上传。
+        let _ = spawn {
+            sleep(Duration.second * 5)
+            getDeviceContactsSyncService().requestSync("startup")
+        }
         // Restore persisted settings at startup
         initAppTheme()
         // RC-2 (diag-suite_settings_appearance-TC-0401-round3.md F-2): unconditionally

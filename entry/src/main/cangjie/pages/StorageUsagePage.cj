@@ -314,9 +314,9 @@ public class StorageUsagePage {
         if (this.totalBytes <= 0 || this.freeDiskBytes <= 0) {
             this.diskUsageFraction = 0.0
             this.diskUsageLabel = if (this.totalBytes <= 0) {
-                "Telegram cache is empty."
+                "The cache is empty."
             } else {
-                "Telegram cache uses ${this.totalLabel()} on this device."
+                "The cache uses ${this.totalLabel()} on this device."
             }
             return
         }
@@ -331,7 +331,7 @@ public class StorageUsagePage {
         } else {
             "${whole}.${fraction}"
         }
-        this.diskUsageLabel = "Telegram uses ${percent}% of your free disk space."
+        this.diskUsageLabel = "The app uses ${percent}% of your free disk space."
     }
 
     private func loadFreeDiskSpace(): Unit {

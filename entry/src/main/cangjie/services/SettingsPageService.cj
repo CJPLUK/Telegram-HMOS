@@ -4,6 +4,7 @@ import std.collection.ArrayList
 import kit.PerformanceAnalysisKit.Hilog
 import kit.ArkData.*
 import ohos.business_exception.BusinessException
+import ohos_app_cangjie_entry.router.PAID_FEATURES_ENABLED
 
 /**
  * SettingsPageService — Settings hub service
@@ -940,71 +941,74 @@ private func buildSearchIndex(): Array<SettingsSearchEntry> {
     kw.add("stickers"); kw.add("emoji"); kw.add("gifs"); kw.add("animated")
     idx.add(makeEntry("appearance/stickers-and-emoji", "Stickers and Emoji", "StickersSettingsPage", kw))
 
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("subscription"); kw.add("upgrade"); kw.add("pro")
-    idx.add(makeEntry("premium", "Telegram Premium", "PremiumPage", kw))
+    // Search results that open purchase screens (see router/paid_features.cj).
+    if (PAID_FEATURES_ENABLED) {
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("subscription"); kw.add("upgrade"); kw.add("pro")
+        idx.add(makeEntry("premium", "Telegram Premium", "PremiumPage", kw))
 
-    // round7 修法：premium 分类的 13 条叶子（源侧 `premiumSearchableItems()` :578-745，均走
-    // `presentDemo(subject, present)` → `present(.push, PremiumDemoScreen(...))`）目的屏
-    // `pages/PremiumDemoPage.cj:65-241` 的 `demoList` identifier 逐条对应（`takePending(
-    // "PremiumDemoPage")` 取回裸字符串，`item.identifier == param` 比对，见 :270-275），
-    // E-2 判据 PASS，与 `pages/PremiumPage.cj:372 routerPush("PremiumDemoPage",
-    // item.identifier)` 既有先例同一路由/同一取值口径。paramJson 为裸 identifier 字面量，
-    // 不包 `{}`（同 SelectivePrivacySettingsPage 的裸串消费惯例）。business/stars/ton/
-    // send-gift 子分类（源侧同函数内，:748-953）目的屏 PremiumBusinessPage 不存在、
-    // makeStarsTransactionsScreen 无目标侧对应页，判否，本轮不展开。
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("doubled"); kw.add("limits")
-    idx.add(makeEntry("premium/doubled-limits", "Doubled Limits", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "double_limits"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("upload"); kw.add("cloud"); kw.add("storage")
-    idx.add(makeEntry("premium/unlimited-cloud-storage", "Larger File Size Limit", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "more_upload"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("faster"); kw.add("download"); kw.add("speed")
-    idx.add(makeEntry("premium/faster-download-speed", "Faster Download Speed", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "faster_download"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("voice"); kw.add("text")
-    idx.add(makeEntry("premium/voice-to-text", "Voice to Text Conversion", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "voice_to_text"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("no"); kw.add("ads")
-    idx.add(makeEntry("premium/no-ads", "No Ads", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "no_ads"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("emoji"); kw.add("status")
-    idx.add(makeEntry("premium/emoji-statuses", "Emoji Status", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "emoji_status"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("unique"); kw.add("reactions")
-    idx.add(makeEntry("premium/unique-reactions", "Unique Reactions", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "infinite_reactions"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("stickers")
-    idx.add(makeEntry("premium/premium-stickers", "Premium Stickers", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "premium_stickers"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("animated"); kw.add("emoji")
-    idx.add(makeEntry("premium/animated-emoji", "Animated Emoji", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "animated_emoji"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("chat"); kw.add("management")
-    idx.add(makeEntry("premium/advanced-chat-management", "Advanced Chat Management", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "advanced_chat_management"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("profile"); kw.add("badge")
-    idx.add(makeEntry("premium/profile-badge", "Profile Badge", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "profile_badge"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("animated"); kw.add("profile"); kw.add("pictures")
-    idx.add(makeEntry("premium/animated-profile-pictures", "Animated Profile Pictures", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "animated_userpics"))
-    kw = ArrayList<String>()
-    kw.add("premium"); kw.add("app"); kw.add("icons")
-    idx.add(makeEntry("premium/app-icons", "App Icon", "PremiumDemoPage", kw,
-        breadcrumbs: ["Telegram Premium"], paramJson: "app_icons"))
+        // round7 修法：premium 分类的 13 条叶子（源侧 `premiumSearchableItems()` :578-745，均走
+        // `presentDemo(subject, present)` → `present(.push, PremiumDemoScreen(...))`）目的屏
+        // `pages/PremiumDemoPage.cj:65-241` 的 `demoList` identifier 逐条对应（`takePending(
+        // "PremiumDemoPage")` 取回裸字符串，`item.identifier == param` 比对，见 :270-275），
+        // E-2 判据 PASS，与 `pages/PremiumPage.cj:372 routerPush("PremiumDemoPage",
+        // item.identifier)` 既有先例同一路由/同一取值口径。paramJson 为裸 identifier 字面量，
+        // 不包 `{}`（同 SelectivePrivacySettingsPage 的裸串消费惯例）。business/stars/ton/
+        // send-gift 子分类（源侧同函数内，:748-953）目的屏 PremiumBusinessPage 不存在、
+        // makeStarsTransactionsScreen 无目标侧对应页，判否，本轮不展开。
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("doubled"); kw.add("limits")
+        idx.add(makeEntry("premium/doubled-limits", "Doubled Limits", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "double_limits"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("upload"); kw.add("cloud"); kw.add("storage")
+        idx.add(makeEntry("premium/unlimited-cloud-storage", "Larger File Size Limit", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "more_upload"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("faster"); kw.add("download"); kw.add("speed")
+        idx.add(makeEntry("premium/faster-download-speed", "Faster Download Speed", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "faster_download"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("voice"); kw.add("text")
+        idx.add(makeEntry("premium/voice-to-text", "Voice to Text Conversion", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "voice_to_text"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("no"); kw.add("ads")
+        idx.add(makeEntry("premium/no-ads", "No Ads", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "no_ads"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("emoji"); kw.add("status")
+        idx.add(makeEntry("premium/emoji-statuses", "Emoji Status", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "emoji_status"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("unique"); kw.add("reactions")
+        idx.add(makeEntry("premium/unique-reactions", "Unique Reactions", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "infinite_reactions"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("stickers")
+        idx.add(makeEntry("premium/premium-stickers", "Premium Stickers", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "premium_stickers"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("animated"); kw.add("emoji")
+        idx.add(makeEntry("premium/animated-emoji", "Animated Emoji", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "animated_emoji"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("chat"); kw.add("management")
+        idx.add(makeEntry("premium/advanced-chat-management", "Advanced Chat Management", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "advanced_chat_management"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("profile"); kw.add("badge")
+        idx.add(makeEntry("premium/profile-badge", "Profile Badge", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "profile_badge"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("animated"); kw.add("profile"); kw.add("pictures")
+        idx.add(makeEntry("premium/animated-profile-pictures", "Animated Profile Pictures", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "animated_userpics"))
+        kw = ArrayList<String>()
+        kw.add("premium"); kw.add("app"); kw.add("icons")
+        idx.add(makeEntry("premium/app-icons", "App Icon", "PremiumDemoPage", kw,
+            breadcrumbs: ["Telegram Premium"], paramJson: "app_icons"))
+    }
 
     // 分类依据（diag-suite_settings_root-TC-0505.md M3 分类表）：源侧 :4472-4483
     // `present(.modal, SecureIdAuthController(context: context, mode: .list))`——本工程 23

@@ -156,6 +156,7 @@ public class IncomingMessagePrivacyPage {
         getUndoToastService().showUndo(
             "Subscribe to Telegram Premium to select this option",
             actionText: "Add",
+            showAction: PAID_FEATURES_ENABLED,
             title: "Premium Required",
             iconRes: Some(@r(app.media.set2_ic_premiumstar)),
             durationMs: 3000,
@@ -243,11 +244,14 @@ public class IncomingMessagePrivacyPage {
         if (this.displayTier() == "paidMessages") {
             return "Charge a fee for messages from people outide your contacts or those you haven't messaged first."
         }
+        if (!PAID_FEATURES_ENABLED) {
+            return "You can restrict incoming messages to only contacts and Premium users."
+        }
         return "You can restrict incoming messages to only contacts and Premium users.\n\nWhat is Telegram Premium?"
     }
 
     private func footerLinkText(): String {
-        if (this.displayTier() == "paidMessages") {
+        if (this.displayTier() == "paidMessages" || !PAID_FEATURES_ENABLED) {
             return ""
         }
         return "What is Telegram Premium?"

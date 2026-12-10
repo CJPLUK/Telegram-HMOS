@@ -409,6 +409,9 @@ public class SelectivePrivacySettingsPage {
         }
         if (this.kindParam == "voice_messages") {
             if (!this.isPremium) {
+                if (!PAID_FEATURES_ENABLED) {
+                    return "Only Telegram Premium subscribers can restrict who can send them voice or video messages."
+                }
                 return "Subscribe to Telegram Premium to restrict who can send you voice or video messages.\n\nWhat is Telegram Premium?"
             }
             return "You can restrict who can send you voice messages with granular precision."
@@ -435,7 +438,7 @@ public class SelectivePrivacySettingsPage {
         if (this.kindParam == "phone_number" && this.currentValue != "nobody") {
             return "https://t.me/+${this.userPhoneDigits()}"
         }
-        if (this.kindParam == "voice_messages" && !this.isPremium) {
+        if (this.kindParam == "voice_messages" && !this.isPremium && PAID_FEATURES_ENABLED) {
             return "premium"
         }
         return ""
@@ -707,6 +710,7 @@ public class SelectivePrivacySettingsPage {
         getUndoToastService().showUndo(
             "Subscribe to Telegram Premium to select this option",
             actionText: "Add",
+            showAction: PAID_FEATURES_ENABLED,
             title: "Premium Required",
             iconRes: Some(@r(app.media.set2_ic_premiumstar)),
             durationMs: 3000,

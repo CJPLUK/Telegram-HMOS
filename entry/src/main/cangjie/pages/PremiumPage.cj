@@ -148,6 +148,7 @@ public class PremiumPage {
 
     /** Mirrors PremiumIntroScreen.State.buy()'s no-store-product branch. */
     private func subscribe(): Unit {
+        if (!PAID_FEATURES_ENABLED) { return }
         if (this.selectedOptionIndex < 0 || this.selectedOptionIndex >= this.purchaseUrls.size) { return }
         let url = this.purchaseUrls[this.selectedOptionIndex]
         if (url.size > 0) { setPendingDeepLink(url) }

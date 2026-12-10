@@ -1060,7 +1060,7 @@ private func extractFileExtension(path: String): String {
 }
 
 // showAssetsCreationDialog srcFileUri 的 bundleName authority（与 AppScope/app.json5 一致）
-private let VIEWER_URI_BUNDLE: String = "com.hmcangjie.telegram"
+private let VIEWER_URI_BUNDLE: String = "com.hmcangjie.messenger"
 
 /**
  * imgmenu：沙箱路径 → 带 bundleName authority 的分享型 file URI

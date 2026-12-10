@@ -27,7 +27,7 @@ function getLaunchAgent(): Promise<WantAgent> {
   const info: wantAgent.WantAgentInfo = {
     wants: [
       {
-        bundleName: 'com.hmcangjie.telegram',
+        bundleName: 'com.hmcangjie.messenger',
         abilityName: 'EntryAbility'
       }
     ],
@@ -64,7 +64,7 @@ function getPeerAgent(a: NotifPublishArgs): Promise<WantAgent> {
   const info: wantAgent.WantAgentInfo = {
     wants: [
       {
-        bundleName: 'com.hmcangjie.telegram',
+        bundleName: 'com.hmcangjie.messenger',
         abilityName: 'EntryAbility',
         parameters: {
           'notif_peer_id': peerId,

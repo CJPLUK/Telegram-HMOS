@@ -6,6 +6,7 @@ import ohos_app_cangjie_entry.core.storage.trSource
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
+import ohos_app_cangjie_entry.utils.APP_STORE_URI
 import ohos_app_cangjie_entry.services.{getTelegramUpdateService, getGlobalAbilityContext}
 import kit.AbilityKit.Want
 import ohos_app_cangjie_entry.router.*
@@ -87,19 +88,17 @@ public class UpdateInfoPage {
     /**
      * HarmonyOS 平台 honest-defer:
      * 鸿蒙无应用内自更新 API，引导用户前往 AppGallery。
-     * 若 update.url 有效则尝试 openUri（仅打开外部链接），否则打开 AppGallery 默认 URI。
+     * 打开本应用在 AppGallery 的详情页（APP_STORE_URI），由应用市场完成更新。
      * 绝不返回假的"安装成功"。
      */
     private func handleOpenAppGallery(): Unit {
-        let targetUrl = if (this.updateUrl.size > 0) {
-            this.updateUrl
-        } else {
-            "appgallery://details?id=org.telegram.messenger"
-        }
+        // 始终打开本应用自己的应用市场详情页。help.getAppUpdate 返回的 url 指向 Telegram
+        // 官方客户端的安装包，不适用于第三方客户端，应用市场也不允许绕过市场自更新。
+        let targetUrl = APP_STORE_URI
         match (getGlobalAbilityContext()) {
             case Some(ctx) =>
                 try {
-                    let want = Want(action: "ohos.want.action.viewData", uri: targetUrl)
+                    let want = Want(action: "ohos.want.action.appdetail", uri: targetUrl)
                     ctx.startAbility(want)
                     Hilog.info(0, "CjTelegram", "[UpdateInfoPage] Opened AppGallery: ${targetUrl}")
                 } catch (e: Exception) {
@@ -272,7 +271,7 @@ public class UpdateInfoPage {
             } else {
                 // No update: "You're up to date"
                 Column {
-                    Text("Telegram is up to date")
+                    Text("The app is up to date")
                         .fontSize(17)
                         .fontWeight(FontWeight.Medium)
                         .fontColor(0x000000)

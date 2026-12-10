@@ -15,7 +15,7 @@ import ohos.business_exception.BusinessException
  * 平台说明：
  *   - iOS 的 UIDocumentPickerViewController (iCloud Files) 在 HarmonyOS 上等效实现为：
  *     从应用沙盒 documents 目录扫描本地文件。
- *   - iOS 的 UIImagePickerController 相册选取已由 LocalMediaResourcesService 覆盖。
+ *   - iOS 的 UIImagePickerController 相册选取由系统图片选择器（PhotoPickerImpl.ets）覆盖。
  *   - 本 service 专注于：文档文件列表、文件元信息查询、文件字节读取。
  *   - 无 MTProto 依赖（implementation_kind: local_state，tl_methods=[]）。
  *

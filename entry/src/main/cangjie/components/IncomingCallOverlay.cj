@@ -21,9 +21,9 @@ import ohos.arkui.state_macro_manage.*
  */
 public func getIncomingCallTypeText(isVideo: Bool): String {
     if (isVideo) {
-        return "Telegram Video Call"
+        return "Video Call"
     }
-    return "Telegram Audio Call"
+    return "Voice Call"
 }
 
 /**

@@ -10,6 +10,7 @@ import ohos_app_cangjie_entry.services.{getAdService, getGlobalAbilityContext}
 import kit.AbilityKit.Want
 import std.convert.*
 import ohos_app_cangjie_entry.router.*
+import ohos_app_cangjie_entry.utils.APP_NAME_EN
 import ohos_app_cangjie_entry.app.{getSafeAreaTop, getSafeAreaBottom}
 
 /**
@@ -175,11 +176,9 @@ public class AdInfoScreen {
      * 构建说明文本（对应 iOS SponsoredMessageInfoScreen_MarkdownText）
      */
     private func buildInfoText(): String {
-        return "Telegram is ad-free and non-commercial. " +
-            "To keep Telegram free and secure, we show sponsored messages from the Telegram Ad Platform in large public channels. " +
-            "These ads are not based on your personal data — only on the topics covered in that channel. " +
-            "Telegram never receives any information on who sees or clicks these ads. " +
-            "Revenue from the Telegram Ad Platform goes towards improving Telegram for all users."
+        return "Sponsored messages are placed by Telegram through the Telegram Ad Platform and appear in public channels. " +
+            "They are chosen by the topic of the channel, not by your personal data. " +
+            "${APP_NAME_EN} only displays them, as the Telegram API requires. Its developer places no ads and earns nothing from them."
     }
 
     /**
@@ -288,8 +287,8 @@ public class AdInfoScreen {
                 Column {
                     // 图标
                     Column {
-                        Text("P")
-                            .fontSize(32)
+                        Text("Ad")
+                            .fontSize(30)
                             .fontColor(0x317AFF)
                             .fontWeight(FontWeight.Bold)
                     }
@@ -372,7 +371,8 @@ public class AdInfoScreen {
 
                     // Premium upsell 区域（仅非 Premium 用户显示）
                     // 对应 iOS AdInfoScreen 底部 "Hide Ads with Telegram Premium" 入口
-                    if (!this.isPremiumUser) {
+                    // 付费功能关闭时（router/paid_features.cj）不显示 Premium 入口：按钮指向的页面打不开。
+                    if (PAID_FEATURES_ENABLED && !this.isPremiumUser) {
                         Divider().color(0xE5E5EA).strokeWidth(0.5).margin(left: 24, right: 24, bottom: 12)
 
                         Column {

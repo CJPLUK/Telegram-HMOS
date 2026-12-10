@@ -9,37 +9,28 @@ import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, current
 import ohos_app_cangjie_entry.core.storage.trSource
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
+import ohos.arkui.ui_context.*
+import std.time.DateTime
 import kit.PerformanceAnalysisKit.Hilog
 import ohos_app_cangjie_entry.services.*
 import ohos_app_cangjie_entry.core.mtproto.*
 import ohos_app_cangjie_entry.viewmodels.*
-import ohos_app_cangjie_entry.bindings.getOhCameraSession
 import ohos_app_cangjie_entry.interop.*
-import kit.CoreFileKit.*
-import kit.ImageKit.ComponentType
 import ohos_app_cangjie_entry.router.*
+import ohos_app_cangjie_entry.app.{getSafeAreaTop, getSafeAreaBottom, getDeepLinkRouter}
 
 /**
  * QrScannerPage — 相机 QR 码扫描页面 (P2-176)
  *
  * 对应 iOS QrCodeScanScreen（submodules/QrCodeUI/Sources/QrCodeScanScreen.swift）:
  *
- * 相机取帧：ohcamera C NDK 真 C FFI（dlopen libohcamera.so + OH_Camera* 符号）
- *   OH_Camera_GetCameraManager → OH_CameraManager_GetSupportedCameras（选后置）
- *   → OH_CameraManager_CreateCameraInput → OH_CameraInput_Open
- *   → createImageReceiver(640x480, JPEG) → getReceivingSurfaceId()
- *   → OH_CameraManager_CreatePreviewOutput(surfaceId)
- *   → OH_CaptureSession_BeginConfig/AddInput/AddPreviewOutput/CommitConfig/Start
- *   → 后台 spawn 轮询 receiver.readNextImage() 拉 JPEG 帧
+ * 相机取景 + 实时识别：@kit.ScanKit customScan（ets/interop/impls/ScanCameraImpl.ets）。
+ *   取景画面渲到壳页 ets/pages/QrScannerPage.ets 里垫在本页下方的 XComponent；本页背景透明，
+ *   只画扫描框、遮罩和按钮。识别在系统侧完成，结果经 SCAN_CAMERA_NEXT_CODE 逐个取回。
+ *   此前用 ohcamera + ImageReceiver 逐帧取 JPEG 再送 ArkTS 解码：屏幕上没有相机画面，
+ *   且解码任务按帧率堆到主线程，真机出现过 THREAD_BLOCK_6S。
  *
- * QR 解码（Phase 3 反转）：@kit.ScanKit detectBarcode（OHOS 无 C QR NDK, zxing/scan C NDK 不存在）
- *   KB 三轮检索（worker:P2-176）确认：没有仓颉原生 QR 解码 API，只有 ArkTS ScanKit。
- *   反转链路: frame → save to sandbox temp file →
- *     callArkAsync(SCAN_DECODE_FILE, {"uri":...}) → ScanDecodeImpl.ets → detectBarcode.decode({uri})。
- *   旧 arkinterop（JSRuntime/requireSystemNativeModule）已删，能力实现搬到 ArkTS 侧（反转模式 SSOT §5）。
- *
- * torch 手电筒：ohcamera C FFI（OH_CameraManager_SetTorchMode）
- *   CAMERA_TORCH_MODE_OFF=0, CAMERA_TORCH_MODE_ON=1
+ * torch 手电筒：customScan.openFlashLight / closeFlashLight（SCAN_CAMERA_TORCH）
  *
  * 其余功能保持不变：
  *   - 从相册扫（Phase 3 反转：callArkAsync(SCAN_PICK_ALBUM) →
@@ -49,8 +40,10 @@ import ohos_app_cangjie_entry.router.*
  *       tg://login?token=<base64url>     → QR 登录 importLoginToken
  *       https://t.me/joinchat/<hash>     → 加群 checkChatInvite + importChatInvite
  *       https://t.me/+<hash>             → 加群（同上）
- *       https://t.me/<username>          → 显示 Telegram 链接
- *       其他                             → 显示原始内容
+ *       https://t.me/+<手机号>           → resolvePhone 后打开会话（没有用户名的个人二维码）
+ *       https://t.me/contact/<token>     → importContactToken 后打开会话（限时个人二维码）
+ *       https://t.me/<username>          → resolveUsername 后打开会话（替换本页）
+ *       其他                             → 忽略，继续扫（内容不上屏、不进日志）
  *
  * 混合迁移改动（recipe §12 Phase 4）：
  *  - @Component → @HybridComponentEntry
@@ -74,6 +67,9 @@ public class QrScannerPage {
     @State var torchOn: Bool = false
     @State var scanLineOffset: Float64 = 0.0
     @State var animRunning: Bool = false
+    // 刚处理过的二维码：镜头一直对着同一个码时，几秒内不重复发起登录 / 加群请求
+    private var lastCode: String = ""
+    private var lastCodeAt: Int64 = 0
     @State var codeResolved: Bool = false
     @State var isScanning: Bool = false
     @State var loaded: Bool = false
@@ -93,11 +89,8 @@ public class QrScannerPage {
     private func cleanup(): Unit {
         this.animRunning = false
         this.isScanning = false
-        this.performStopTorch()
-        spawn {
-            // TODO(P2-cpp): ohcamera C NDK FFI (getOhCameraSession) — Phase 2 cpp
-            getOhCameraSession().stop()
-        }
+        // 壳页销毁时也会释放相机；这里先停，返回转场期间就不再占用
+        callArk(SCAN_CAMERA_STOP, "{}")
     }
 
     // ── 扫描线动画（spawn loop + launch 更新 @State）──
@@ -123,132 +116,119 @@ public class QrScannerPage {
         }
     }
 
-    // ── 真相机 QR 扫描（ohcamera C NDK FFI 取帧 + ArkTS scanBarcode 解码）──
-    //
-    // 架构：
-    //   1. getOhCameraSession().open() — dlopen libohcamera.so → C NDK 建立相机管道
-    //      返回 ImageReceiver；帧通过 surfaceId 写入 ImageReceiver 缓冲区
-    //   2. 后台 spawn 轮询 receiver.readNextImage() 拉 JPEG 帧字节
-    //   3. 将帧 JPEG 写入沙箱临时文件（sandbox path via getGlobalAbilityContext）
-    //   4. ArkTS scanBarcode.decode({uri}) 解析 QR 码（OHOS 无 C QR NDK）
-    //
-    // 诚实记录：QR 解码使用 ArkTS arkinterop（OHOS 无 zxing/scan C NDK，KB 三轮确认）
+    // ── 相机扫描（取景和识别都在 ArkTS 侧的 customScan，见文件头）──
 
+    // 相机权限门放在本页：Devices 页进来前已经问过，但 Contacts 页和“我的二维码”页
+    // 直接 push 本页，首次使用时相机权限尚未授予，相机必然打不开。
+    // 已授权时 checkAccess 直接放行，不会对 Devices 入口重复弹窗。
     private func startCameraScan(): Unit {
-        launch {
-            this.scanStatus = "正在启动相机..."
-            this.isScanning = true
-        }
-        spawn {
-            // TODO(P2-cpp): ohcamera C NDK FFI (getOhCameraSession) — Phase 2 cpp
-            let camSession = getOhCameraSession()
-            let receiverOpt = camSession.open()
-            match (receiverOpt) {
-                case None =>
-                    Hilog.warn(0, "CjTelegram", "[QrScannerPage] ohcamera open failed")
+        let svc = getDeviceAccessService()
+        match (svc.checkAccess(DeviceAccessType.Camera)) {
+            case DeviceAccessStatus.Authorized => this.openCameraAndScan()
+            case _ =>
+                svc.requestAccess(DeviceAccessType.Camera, { granted: Bool =>
                     launch {
-                        this.scanStatus = "相机启动失败，请检查权限后重试"
-                        this.isScanning = false
-                    }
-                case Some(receiver) =>
-                    launch {
-                        this.scanStatus = "请将 QR 码对准扫描框"
-                    }
-                    // 轮询帧并解码（后台线程）
-                    var frameCount: Int64 = 0
-                    while (this.isScanning && !this.codeResolved) {
-                        try {
-                            let img = receiver.readNextImage()
-                            let comp = img.getComponent(ComponentType.Jpeg)
-                            let frameBytes: Array<UInt8> = comp.byteBuffer
-                            img.release()
-                            if (frameBytes.size > 0) {
-                                frameCount = frameCount + 1
-                                // 每 3 帧尝试一次解码（降低 ArkTS 调用频率）
-                                if (frameCount % 3 == 0) {
-                                    let filePath = this.saveFrameToSandbox(frameBytes)
-                                    if (filePath.size > 0 && !this.codeResolved) {
-                                        this.decodeQrFromFile(filePath)
-                                    }
-                                }
-                            }
-                        } catch (_: Exception) {
-                            // readNextImage 无帧时抛出异常，正常
-                            sleep(Duration.millisecond * 50)
+                        if (granted) {
+                            this.openCameraAndScan()
+                        } else {
+                            Hilog.info(0, "CjTelegram", "[QrScannerPage] camera permission not granted")
+                            this.scanStatus = "未获得相机权限，可从相册选择二维码图片"
+                            this.isScanning = false
+                            this.showCameraAccessDeniedAlert()
                         }
                     }
-            }
+                })
         }
     }
 
-    // 将 JPEG 帧字节写入沙箱临时文件，返回 file:// URI；失败返回空串
-    // 使用 getAppFilesDir() + FileIo（kit.CoreFileKit 模式，同 MediaResourcesService.cj）
-    private func saveFrameToSandbox(data: Array<UInt8>): String {
-        try {
-            let filesDir = getAppFilesDir()
-            if (filesDir.isEmpty()) { return "" }
-            let filePath = filesDir + "/qr_frame_tmp.jpg"
-            // mode: 0o1101 = O_WRONLY|O_CREAT|O_TRUNC（同 MediaResourcesService）
-            let f = FileIo.open(filePath, mode: 0o1101)
-            let _ = FileIo.write(f.fd, data)
-            FileIo.close(f)
-            return "file://" + filePath
-        } catch (e: Exception) {
-            Hilog.warn(0, "CjTelegram", "[QrScannerPage] saveFrame error: ${e}")
-            return ""
-        }
+    // 与 DevicesPage.showCameraAccessDeniedAlert 同文案同按钮（对位源侧 AccessDenied.QrCamera）。
+    private func showCameraAccessDeniedAlert(): Unit {
+        let notNowBtn = AlertDialogButtonOptions(value: "Not Now", action: { => () })
+        let settingsBtn = AlertDialogButtonOptions(
+            value: "Settings",
+            action: { => getDeviceAccessService().openSystemSettings() }
+        )
+        this.getUIContext().showAlertDialog(AlertDialogParamWithOptions(
+            title: "Please Allow Access",
+            message: "The app needs access to your camera to scan QR codes.\n\nOpen your device's Settings > Privacy > Camera and turn it on for this app.",
+            autoCancel: true,
+            buttons: [notNowBtn, settingsBtn],
+            buttonDirection: DialogButtonDirection.Horizontal,
+            textStyle: WordBreak.BreakWord
+        ))
     }
 
-    // Phase 3 反转：@kit.ScanKit detectBarcode.decode({uri}) → QR 解码
-    // 反转链路: callArkAsync(SCAN_DECODE_FILE, {"uri":fileUri}) → ScanDecodeImpl.ets
-    //   → detectBarcode.decode({uri}) → ScanResult[0].originalValue。
-    // 线程 hop 在 interop 层完成，此处不再触碰 JSRuntime；单帧解码失败静默返回不影响轮询。
-    private func decodeQrFromFile(fileUri: String): Unit {
-        let argJson = "{\"uri\":\"${jsonEscapeQr(fileUri)}\"}"
-        callArkAsync(SCAN_DECODE_FILE, argJson, { res =>
+    private func openCameraAndScan(): Unit {
+        this.scanStatus = "正在启动相机..."
+        this.isScanning = true
+        callArkAsync(SCAN_CAMERA_START, "{}", { res =>
             let ok = jsonBoolFieldQr(res, "ok")
-            if (!ok) { return }
-            let code = jsonStringFieldQr(res, "code")
-            if (code.size > 0 && !this.codeResolved && this.isScanning) {
-                let codeVal = code
-                launch {
-                    this.scannedResult = codeVal
+            launch {
+                if (ok) {
+                    this.scanStatus = "请将 QR 码对准扫描框"
+                    this.waitForNextCode()
+                } else if (this.isScanning) {
+                    Hilog.warn(0, "CjTelegram", "[QrScannerPage] camera start failed: ${res}")
+                    this.scanStatus = "相机启动失败，请检查权限后重试"
                     this.isScanning = false
-                }
-                spawn {
-                    this.handleScannedCode(codeVal)
                 }
             }
         })
     }
 
-    // ── torch（手电筒）── ohcamera C FFI OH_CameraManager_SetTorchMode ──
-    //
-    // Camera_TorchMode: OFF=0, ON=1, AUTO=2（ohcamera/camera.h）
-    // getOhCameraSession().setTorchMode(on) → lib.fn_setTorchMode(mgr, 1|0) → rc==0 表成功
-    // 需要相机管道已 open()（mgr 不为 null）；未 open 则 setTorchMode 返回 false
+    // 取下一个识别结果。回复是纯文本："ok\n<二维码内容>"，或 "stopped"（相机已停）。
+    private func waitForNextCode(): Unit {
+        callArkAsync(SCAN_CAMERA_NEXT_CODE, "{}", { res =>
+            if (!res.startsWith("ok\n")) { return }
+            let code = res[3..res.size]
+            launch { this.onCameraCode(code) }
+        })
+    }
 
-    private func toggleTorch(): Unit {
-        let newState = !this.torchOn
+    private func onCameraCode(code: String): Unit {
+        if (!this.isScanning) { return }
+        let now = DateTime.now().toUnixTimeStamp().toSeconds()
+        let repeated = code == this.lastCode && now - this.lastCodeAt < 8
+        if (code.size > 0 && !repeated && !this.codeResolved && !this.isProcessing) {
+            this.lastCode = code
+            this.lastCodeAt = now
+            this.scannedResult = code
+            let codeVal = code
+            spawn { this.handleScannedCode(codeVal) }
+        }
+        this.resumeScanLater()
+    }
+
+    // 隔一会儿再接着扫。登录 / 加群请求进行中先等：成功会离开本页，失败后 codeResolved 复位再继续。
+    private func resumeScanLater(): Unit {
         spawn {
-            let camSession = getOhCameraSession()
-            let ok = camSession.setTorchMode(newState)
-            if (ok) {
-                launch {
-                    this.torchOn = newState
+            sleep(Duration.millisecond * 1200)
+            var waited: Int64 = 0
+            while (this.isScanning && (this.isProcessing || this.codeResolved) && waited < 200) {
+                sleep(Duration.millisecond * 300)
+                waited = waited + 1
+            }
+            launch {
+                if (this.isScanning && !this.isProcessing && !this.codeResolved) {
+                    this.waitForNextCode()
                 }
-            } else {
-                Hilog.warn(0, "CjTelegram", "[QrScannerPage] toggleTorch setTorchMode failed (lib not loaded or mgr null)")
             }
         }
     }
 
-    private func performStopTorch(): Unit {
-        if (!this.torchOn) { return }
-        spawn {
-            let camSession = getOhCameraSession()
-            let _ = camSession.setTorchMode(false)
-        }
+    // ── torch（手电筒）── customScan.openFlashLight / closeFlashLight ──
+    // 相机没在运行时 ArkTS 侧回 ok=false，按钮状态不变。
+
+    private func toggleTorch(): Unit {
+        let want = !this.torchOn
+        callArkAsync(SCAN_CAMERA_TORCH, "{\"on\":${want}}", { res =>
+            if (jsonBoolFieldQr(res, "ok")) {
+                let on = jsonBoolFieldQr(res, "on")
+                launch { this.torchOn = on }
+            } else {
+                Hilog.warn(0, "CjTelegram", "[QrScannerPage] toggleTorch failed (camera not running)")
+            }
+        })
     }
 
     // ── 从相册扫（Phase 3 反转：@kit.MediaLibraryKit photoAccessHelper + @kit.ScanKit detectBarcode）──
@@ -287,7 +267,8 @@ public class QrScannerPage {
 
     private func handleScannedCode(code: String): Unit {
         if (this.codeResolved) { return }
-        Hilog.info(0, "CjTelegram", "[QrScannerPage] handleScannedCode: ${code}")
+        // 只记长度：登录二维码的内容就是登录 token，不能进日志
+        Hilog.info(0, "CjTelegram", "[QrScannerPage] handleScannedCode, length=${code.size}")
         let lower = code.toAsciiLower()
 
         if (lower.startsWith("tg://login?token=") || lower.startsWith("tg://login/?token=")) {
@@ -298,17 +279,110 @@ public class QrScannerPage {
             this.doJoinChatInvite(extractJoinChatHash(code))
         } else if (lower.startsWith("https://t.me/+") || lower.startsWith("http://t.me/+")) {
             launch { this.codeResolved = true }
-            this.doJoinChatInvite(extractPlusHash(code))
-        } else if (lower.startsWith("https://t.me/") || lower.startsWith("http://t.me/")) {
-            launch {
-                this.scanStatus = "已扫描 Telegram 链接，正在跳转..."
-                this.isProcessing = false
+            // t.me/+ 后面全是数字的是手机号（没有用户名的个人二维码），否则才是邀请链接。
+            // 对位 iOS UrlHandling.parseInternalUrl 的同一判定。
+            let rest = extractPlusHash(code)
+            if (isPhoneDigits(rest)) {
+                this.doOpenPhoneLink(rest)
+            } else {
+                this.doJoinChatInvite(rest)
             }
-        } else {
+        } else if (lower.startsWith("https://t.me/contact/") || lower.startsWith("http://t.me/contact/") ||
+            lower.startsWith("tg://contact?token=")) {
+            launch { this.codeResolved = true }
+            this.doOpenContactToken(extractContactToken(code))
+        } else if (lower.startsWith("https://t.me/") || lower.startsWith("http://t.me/") ||
+            lower.startsWith("tg://resolve")) {
+            launch { this.codeResolved = true }
+            this.doOpenPeerLink(code)
+        }
+        // 其余内容不是 Telegram 链接：不处理，继续扫。
+    }
+
+    // t.me/<username>（个人 / 群组 / 频道二维码）→ 解析后打开会话，替换掉本页。
+    // 与 MainTabPage 处理外部 deeplink 的写法一致。
+    private func doOpenPeerLink(code: String): Unit {
+        let username = getDeepLinkRouter().extractUsername(code)
+        if (username.size == 0) {
             launch {
-                this.scanStatus = "扫描结果: ${code}"
+                this.scanStatus = "无法识别的链接"
                 this.isProcessing = false
+                this.codeResolved = false
             }
+            return
+        }
+        launch {
+            this.isProcessing = true
+            this.scanStatus = "正在打开..."
+        }
+        spawn {
+            let peerOpt = getResolveService().resolvePeerByName(username)
+            launch { this.openResolvedPeer(peerOpt, username) }
+        }
+    }
+
+    // t.me/+<手机号> → contacts.resolvePhone 后打开会话。
+    private func doOpenPhoneLink(phone: String): Unit {
+        launch {
+            this.isProcessing = true
+            this.scanStatus = "正在打开..."
+        }
+        spawn {
+            let peerOpt = getResolveService().resolvePeerByPhone(phone)
+            launch { this.openResolvedPeer(peerOpt, "") }
+        }
+    }
+
+    // t.me/contact/<token>（限时个人二维码）→ contacts.importContactToken 后打开会话。
+    private func doOpenContactToken(token: String): Unit {
+        if (token.size == 0) {
+            launch {
+                this.scanStatus = "无法识别的链接"
+                this.isProcessing = false
+                this.codeResolved = false
+            }
+            return
+        }
+        launch {
+            this.isProcessing = true
+            this.scanStatus = "正在打开..."
+        }
+        spawn {
+            let peerOpt = getResolveService().resolvePeerByContactToken(token)
+            launch {
+                match (peerOpt) {
+                    case Some(_) => this.openResolvedPeer(peerOpt, "")
+                    case None =>
+                        this.isProcessing = false
+                        this.scanStatus = "二维码已过期，请让对方重新出示"
+                        this.codeResolved = false
+                }
+            }
+        }
+    }
+
+    // 在 UI 线程调用。扫到自己的二维码时打开 Saved Messages（iOS 同样如此：与自己的会话就是它）。
+    private func openResolvedPeer(peerOpt: Option<ResolvedPeer>, username: String): Unit {
+        this.isProcessing = false
+        match (peerOpt) {
+            case Some(peer) =>
+                let isSelf = peer.peerType == "user" && peer.peerId == getCurrentUserId()
+                let title = if (isSelf) {
+                    savedMessagesChatTitle()
+                } else if (peer.displayName.size > 0) {
+                    peer.displayName
+                } else {
+                    username
+                }
+                setSelectedChat(peer.peerId, title, peer.peerType)
+                setSelectedChatDraft("")
+                setSelectedChatUsername(if (username.size > 0) { username } else { peer.username })
+                setSelectedChatBotStartPayload("")
+                this.isScanning = false
+                routerReplaceTop("ChatRoomPage", title)
+            case None =>
+                this.scanStatus = "未找到该用户"
+                this.codeResolved = false
         }
     }
 
@@ -434,7 +508,8 @@ public class QrScannerPage {
                 .height(3)
                 .backgroundColor(0x317AFF)
                 .opacity(0.85)
-                .offset(x: 0, y: Int64(this.scanLineOffset))
+                // Stack 居中对齐，偏移以中心为原点：0..220 映射到框内 -110..110
+                .offset(x: 0, y: Int64(this.scanLineOffset) - 110)
         }
         .width(240)
         .height(240)
@@ -499,12 +574,40 @@ public class QrScannerPage {
         .padding(top: 24, bottom: 32)
     }
 
+    // 扫描框以外压暗，框内透出相机画面。上沿高度 = 状态栏 + 标题行 60 + 间隔 40，与 build() 里的排布一致。
+    @Builder
+    func buildDimMask() {
+        Column {
+            Column {}
+                .width(100.percent)
+                .height(getSafeAreaTop() + 100.0)
+                .backgroundColor(0x99000000)
+            Row {
+                Column {}.layoutWeight(1).height(240).backgroundColor(0x99000000)
+                Column {}.width(240).height(240)
+                Column {}.layoutWeight(1).height(240).backgroundColor(0x99000000)
+            }
+            .width(100.percent)
+            .height(240)
+            Column {}
+                .width(100.percent)
+                .layoutWeight(1)
+                .backgroundColor(0x99000000)
+        }
+        .width(100.percent)
+        .height(100.percent)
+    }
+
     func build() {
+      Stack(alignContent: Alignment.Top) {
+        this.buildDimMask()
         Column {
             Row {
                 Button(trSource("Back"))
                     .width(60)
                     .height(36)
+                    // 默认的左右内边距会把 60 宽里的文字挤成 "B..."
+                    .padding(left: 0, right: 0)
                     .borderRadius(18)
                     .backgroundColor(0x555555)
                     .fontColor(0xFFFFFF)
@@ -523,6 +626,7 @@ public class QrScannerPage {
                 Column {}.width(60)
             }
             .width(100.percent)
+            .height(60)
             .padding(top: 16, left: 16, right: 16, bottom: 8)
             .alignItems(VerticalAlign.Center)
 
@@ -534,34 +638,22 @@ public class QrScannerPage {
 
             this.buildStatusRow()
 
-            if (this.scannedResult.size > 0) {
-                Column {
-                    Text("扫描内容:")
-                        .fontSize(12)
-                        .fontColor(0x999999)
-                        .margin(bottom: 4)
-                    Text(this.scannedResult)
-                        .fontSize(12)
-                        .fontColor(0xCCCCCC)
-                        .maxLines(2)
-                        .textOverflow(TextOverflow.Ellipsis)
-                        .textAlign(TextAlign.Center)
-                        .padding(left: 16, right: 16)
-                }
-                .alignItems(HorizontalAlign.Center)
-                .margin(top: 16)
-            }
-
             Blank()
 
             this.buildControlRow()
         }
         .width(100.percent)
         .height(100.percent)
-        .backgroundColor(0x000000)
         .alignItems(HorizontalAlign.Center)
-        .onAppear({ => this.ensureLoaded() })
-        .onDisAppear({ => this.cleanup() })
+        // 壳层 ets/pages/QrScannerPage.ets 用 expandSafeArea 铺满全屏，内容要自己避开
+        // 状态栏和底部手势条，否则返回按钮会画进状态栏。
+        .padding(top: getSafeAreaTop(), bottom: getSafeAreaBottom())
+      }
+      // 不设背景色：相机取景画面在壳页里，垫在本页下方
+      .width(100.percent)
+      .height(100.percent)
+      .onAppear({ => this.ensureLoaded() })
+      .onDisAppear({ => this.cleanup() })
     }
 }
 
@@ -587,6 +679,31 @@ private func extractJoinChatHash(url: String): String {
         return url[prefix2.size..]
     }
     return ""
+}
+
+// https://t.me/contact/<token>[?…] 或 tg://contact?token=<token>[&…] → token（大小写保持原样）
+private func extractContactToken(url: String): String {
+    var rest = ""
+    for (prefix in ["https://t.me/contact/", "http://t.me/contact/", "tg://contact?token="]) {
+        if (url.size > prefix.size && url[0..prefix.size].toAsciiLower() == prefix) {
+            rest = url[prefix.size..url.size]
+        }
+    }
+    for (stop in ["?", "&", "/", "#"]) {
+        match (rest.indexOf(stop)) {
+            case Some(i) => rest = rest[0..i]
+            case None => ()
+        }
+    }
+    return rest
+}
+
+private func isPhoneDigits(s: String): Bool {
+    if (s.size == 0) { return false }
+    for (b in s) {
+        if (b < b'0' || b > b'9') { return false }
+    }
+    return true
 }
 
 private func extractPlusHash(url: String): String {

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.services
 
+import ohos_app_cangjie_entry.utils.appDisplayName
 import ohos_app_cangjie_entry.core.mtproto.getMTProtoClient
 import ohos_app_cangjie_entry.core.mtproto.{AccountGetNotifySettings, TLDeserializer, TLConstructors}
 import std.collection.HashMap
@@ -412,7 +413,7 @@ public class NotificationsPresentationDataService {
         if (peerName.size > 0) {
             return peerName
         }
-        return "Telegram"
+        return appDisplayName()
     }
 
     /**
@@ -441,7 +442,7 @@ public class NotificationsPresentationDataService {
         if (peerName.size > 0) {
             return peerName
         }
-        return "Telegram"
+        return appDisplayName()
     }
 
     /**
@@ -522,13 +523,13 @@ public class NotificationsPresentationDataService {
                 let pair = splitPushTitleBody(filled)
                 let title = pair[0]
                 let body = pair[1]
-                let resolvedTitle = if (title.size > 0) { title } else { "Telegram" }
+                let resolvedTitle = if (title.size > 0) { title } else { appDisplayName() }
                 let resolvedBody = if (body.size > 0) { body } else { filled }
                 Hilog.info(0, "CjTelegram", "[NPresentationDataService] formatFromLocKey: ${locKey} → title='${resolvedTitle}' body='${resolvedBody}'")
                 return (resolvedTitle, resolvedBody)
             case None =>
                 Hilog.info(0, "CjTelegram", "[NPresentationDataService] formatFromLocKey: unknown loc-key '${locKey}'")
-                return ("Telegram", "New message")
+                return (appDisplayName(), "New message")
         }
     }
 

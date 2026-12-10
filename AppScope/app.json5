@@ -1,7 +1,7 @@
 {
   "app": {
-    "bundleName": "com.hmcangjie.telegram",
-    "vendor": "example",
+    "bundleName": "com.hmcangjie.messenger",
+    "vendor": "袁昊",
     "versionCode": 1000000,
     "versionName": "1.0.0",
     "icon": "$media:layered_image",

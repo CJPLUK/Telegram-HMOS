@@ -111,6 +111,12 @@ let KEY_SLOT_LIST = "slot_list"
 // (logout/reset) 时清除，使得重新登录时 intro 页正确再次出现。
 let KEY_ONBOARDING_STARTED = "onboarding_started"
 
+// Version of the app's own privacy policy the user last agreed to (0 = never).
+// Global key with no slot prefix and deliberately not removed by clearAll():
+// the consent belongs to this installation, not to a Telegram account, so it
+// must survive logout and account switches.
+let KEY_PRIVACY_CONSENT_VERSION = "privacy_consent_version"
+
 // TC-0086 fix: 正在进行、尚未授权的登录所占用的 slot，与 KEY_ACTIVE_SLOT（当前已授权账号）
 // 完全分离的第二个指针。镜像 iOS AccountManagerMetadataTable 的
 // currentAccountId(=KEY_ACTIVE_SLOT) / currentAuthAccount(=KEY_PENDING_AUTH_SLOT) 双指针模型。
@@ -1264,6 +1270,45 @@ public class AuthStorage {
                     return false
                 }
             case None => return false
+        }
+    }
+
+    /**
+     * Records that the user agreed to the given version of the app's own
+     * privacy policy. Passing 0 withdraws the consent.
+     */
+    public func setPrivacyConsentVersion(version: Int64): Unit {
+        match (this.preferences) {
+            case Some(prefs) =>
+                try {
+                    prefs.put(KEY_PRIVACY_CONSENT_VERSION, PreferencesValueType.Integer(version))
+                    prefs.flush()
+                    Hilog.info(0, "CjTelegram", "[AuthStorage] privacyConsentVersion set to ${version}")
+                } catch (e: Exception) {
+                    Hilog.info(0, "CjTelegram", "[AuthStorage] Failed to save privacyConsentVersion: ${e}")
+                }
+            case None => ()
+        }
+    }
+
+    /**
+     * Version of the privacy policy the user last agreed to, 0 if never.
+     * Readable as soon as initialize() has run, i.e. before the first page.
+     */
+    public func getPrivacyConsentVersion(): Int64 {
+        match (this.preferences) {
+            case Some(prefs) =>
+                try {
+                    let val = prefs.get(KEY_PRIVACY_CONSENT_VERSION, PreferencesValueType.Integer(0))
+                    match (val) {
+                        case PreferencesValueType.Integer(n) => return n
+                        case _ => return 0
+                    }
+                } catch (e: Exception) {
+                    Hilog.info(0, "CjTelegram", "[AuthStorage] Failed to read privacyConsentVersion: ${e}")
+                    return 0
+                }
+            case None => return 0
         }
     }
 

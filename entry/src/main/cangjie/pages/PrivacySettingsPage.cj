@@ -262,7 +262,7 @@ public class PrivacySettingsPage {
     @State var loginEmailFooterText: String = ""
     // FIX-4 / round2 增量 D-1：`Open Links in` 行右值。由 webBrowserSelectionLabel()
     // （pages/WebBrowserSettingsPage.cj，本包内）推导，与 Web Browser 屏内的选中勾同源。
-    @State var openLinksInValueText: String = "Telegram"
+    @State var openLinksInValueText: String = "In-App Browser"
 
     // ── 容器导航栏渐显契约（uif_itemlist_core，TC-0127 §6.3-6）──
     private var contentScroller: Scroller = Scroller()

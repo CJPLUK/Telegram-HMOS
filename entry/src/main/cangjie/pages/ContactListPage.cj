@@ -602,6 +602,10 @@ public class ContactListPage {
             let syncEnabled = getContactsService().getDeviceContactsSyncEnabled()
             let asked = getContactsPermissionAsked()
             Hilog.info(0, "CjTelegram", "[ContactListPage] contacts permission check: granted=${granted} asked=${asked}")
+            if (granted) {
+                // 通讯录没变时这次调用不会上传任何东西。
+                getDeviceContactsSyncService().requestSync("contacts-page")
+            }
             launch {
                 this.contactsPermGranted = granted
                 this.contactsSyncEnabled = syncEnabled
@@ -619,7 +623,7 @@ public class ContactListPage {
         // 人工反馈 #1：已拒绝态（问过一次仍未授权）对位 iOS .denied → "Allow in Settings" 跳系统设置
         // （ContactListNode.swift:2143 applicationBindings.openSettings()），不再重复弹系统框。
         if (this.contactsPermAsked) {
-            getDeviceAccessService().openSystemSettings()
+            this.reRequestContactsPermission()
             return
         }
         this.contactsPermRequesting = true
@@ -634,11 +638,67 @@ public class ContactListPage {
                     if (granted) {
                         Hilog.info(0, "CjTelegram", "[ContactListPage] Contacts permission granted, loading contacts")
                         this.loadContacts()
+                        // 授权的目的就是匹配好友：读通讯录并上传，匹配到的人随后刷新进列表。
+                        getDeviceContactsSyncService().requestSync("permission-granted")
                     } else {
                         Hilog.info(0, "CjTelegram", "[ContactListPage] Contacts permission denied by user")
                     }
                 }
             })
+        }
+    }
+
+    // 已拒绝过的状态下再次申请：优先在应用内拉起系统的权限设置弹框（用户原地就能打开开关）；
+    // 只有弹框拉不起来时才退回跳系统设置，并轮询等用户改完回来。
+    func reRequestContactsPermission(): Unit {
+        if (this.contactsPermRequesting || this.contactsPermGranted) { return }
+        this.contactsPermRequesting = true
+        getContactsHelperUtils().requestContactsPermissionOnSetting(
+            { granted: Bool =>
+                launch {
+                    this.contactsPermRequesting = false
+                    if (granted && !this.contactsPermGranted) {
+                        Hilog.info(0, "CjTelegram", "[ContactListPage] Contacts permission granted in the in-app sheet")
+                        this.contactsPermGranted = true
+                        this.loadContacts()
+                        getDeviceContactsSyncService().requestSync("permission-granted")
+                    }
+                }
+            },
+            { =>
+                launch {
+                    this.contactsPermRequesting = false
+                    getDeviceAccessService().openSystemSettings()
+                    this.watchContactsPermissionAfterSettings()
+                }
+            }
+        )
+    }
+
+    // 用户被带去系统设置开权限后回到本页：页面不会重新 onAppear，没人再查一次权限，
+    // 卡片会一直挂着、同步也不触发。跳转后轮询几分钟，一旦授权就收起卡片并开始匹配好友。
+    private var permWatchGeneration: Int64 = 0
+
+    func watchContactsPermissionAfterSettings(): Unit {
+        this.permWatchGeneration = this.permWatchGeneration + 1
+        let gen = this.permWatchGeneration
+        let _ = spawn {
+            var waited: Int64 = 0
+            while (waited < 180 && gen == this.permWatchGeneration) {
+                sleep(Duration.second)
+                waited = waited + 1
+                if (getPermissionsService().checkPermission(PermissionType.Contacts)) {
+                    launch {
+                        if (!this.contactsPermGranted) {
+                            Hilog.info(0, "CjTelegram", "[ContactListPage] Contacts permission granted in Settings")
+                            this.contactsPermGranted = true
+                            this.loadContacts()
+                            getDeviceContactsSyncService().requestSync("permission-granted")
+                        }
+                    }
+                    return
+                }
+            }
         }
     }
 
@@ -670,7 +730,7 @@ public class ContactListPage {
         }
         getUIContext().showAlertDialog(
             AlertDialogParamWithButtons(
-                message: "Telegram does not have access to your contacts",
+                message: "The app does not have access to your contacts",
                 title: "Please Allow Access",
                 primaryButton: AlertDialogButtonOptions(
                     value: "Not Now",
@@ -678,9 +738,7 @@ public class ContactListPage {
                 ),
                 secondaryButton: AlertDialogButtonOptions(
                     value: "Settings",
-                    action: {=>
-                        getDeviceAccessService().openSystemSettings()
-                    }
+                    action: {=> this.reRequestContactsPermission() }
                 )
             )
         )

@@ -28,6 +28,10 @@ public let AUDIO_LIST_DEVICES = "audio.listDevices"
 public let AUDIO_SET_ROUTE = "audio.setRoute"
 public let NOTIF_PUBLISH = "notif.publish"
 public let NOTIF_CANCEL_GROUP = "notif.cancelGroup"
+// Asks for the system notification permission (impls/LocalNotificationImpl.ets;
+// no prompt if already granted or declined). Result: {"granted": Bool}.
+// Called once the user has accepted the privacy policy (app/AppStartup.cj).
+public let NOTIF_REQUEST_ENABLE = "notif.requestEnable"
 public let BGPRIVACY_SET = "bgprivacy.set"
 public let LOCALAUTH_AVAILABLE = "localauth.available"
 public let LOCALAUTH_AUTHENTICATE = "localauth.authenticate"
@@ -50,9 +54,15 @@ public let LANGUAGE_DISPLAY_NAMES = "language.displayNames"
 public let IAP_RECEIPT = "iap.receipt"
 public let SCAN_DECODE_FILE = "scan.decodeFile"
 public let SCAN_PICK_ALBUM = "scan.pickAlbum"
+public let SCAN_CAMERA_START = "scan.cameraStart"
+public let SCAN_CAMERA_NEXT_CODE = "scan.cameraNextCode"
+public let SCAN_CAMERA_STOP = "scan.cameraStop"
+public let SCAN_CAMERA_TORCH = "scan.cameraTorch"
 public let PICK_PHOTO_ALBUM = "photo.pickAlbum"
 public let PICK_CONTACTS = "contact.pick"
 public let ADD_CONTACT_VIA_UI = "contact.addViaUi"
+public let QUERY_DEVICE_CONTACTS = "contact.queryAll"
+public let CONTACTS_PERMISSION_ON_SETTING = "contact.permissionOnSetting"
 // diag-suite_settings_notifications-TC-0449-round5.md 改动3：这是 PICK_DOCUMENT 的
 // 正主定义（唯一现有消费方 services/NotificationSoundSelectionService.cj 目前用同值
 // 私有副本 NSND_PICK_DOCUMENT，该文件不在本 feature allowlist 内，故这里只新增正主

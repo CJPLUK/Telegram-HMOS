@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.appDisplayName
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -95,7 +96,7 @@ public class AppLockStateComponent {
     }
 
     private func doBiometricUnlock(): Unit {
-        getLocalAuthManager().authenticateWithBiometric("Unlock CJ Telegram", { success: Bool, msg: String =>
+        getLocalAuthManager().authenticateWithBiometric("Unlock ${appDisplayName()}", { success: Bool, msg: String =>
             launch {
                 if (success) {
                     getAppLockStateService().unlock()
@@ -123,7 +124,7 @@ public class AppLockStateComponent {
             .alignItems(HorizontalAlign.Center)
             .margin(top: 120, bottom: 24)
 
-            Text("CJ Telegram is Locked")
+            Text("${appDisplayName()} is Locked")
                 .fontSize(22)
                 .fontWeight(FontWeight.Bold)
                 .margin(bottom: 8)

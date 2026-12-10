@@ -15,6 +15,12 @@ import ohos_app_cangjie_entry.models.Message
 import ohos_app_cangjie_entry.utils.formatMessageTimestampAt
 import ohos_app_cangjie_entry.app.{getSafeAreaTop, getSafeAreaBottom}
 
+// The alternate icons this screen used to offer were variants of the Telegram
+// logo, which a third-party client may not use (Telegram API terms 2.4); their
+// artwork has been removed from the package. Off until the app has alternate
+// icons of its own.
+let ALTERNATE_APP_ICONS_ENABLED: Bool = false
+
 /**
  * Appearance Settings — entry-driven rebuild (TC-0400 round).
  *
@@ -1021,73 +1027,14 @@ public class AppearanceSettingsPage {
         } else {
             Column {
                 Stack {
-                    if (index == 0) {
-                        Image(@r(app.media.startIcon))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 1) {
-                        Image(@r(app.media.appicon_aqua))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 2) {
-                        Image(@r(app.media.appicon_sunset))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 3) {
-                        Image(@r(app.media.appicon_default_x))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 4) {
-                        Image(@r(app.media.appicon_classic))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 5) {
-                        Image(@r(app.media.appicon_classic_x))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 6) {
-                        Image(@r(app.media.appicon_filled))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 7) {
-                        Image(@r(app.media.appicon_filled_x))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 8) {
-                        Image(@r(app.media.appicon_premium))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else if (index == 9) {
-                        Image(@r(app.media.appicon_turbo))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    } else {
-                        Image(@r(app.media.appicon_black))
-                            .width(60)
-                            .height(60)
-                            .borderRadius(14)
-                            .clip(true)
-                    }
+                    // No alternate artwork ships with the app (see
+                    // ALTERNATE_APP_ICONS_ENABLED); every cell shows the app's own icon until
+                    // per-index artwork is added back here.
+                    Image(@r(app.media.startIcon))
+                        .width(60)
+                        .height(60)
+                        .borderRadius(14)
+                        .clip(true)
 
                     // F-3/RC-B fix applied here too: radius folded into the same .border() call
                     // instead of a preceding standalone .borderRadius(), which border(radius
@@ -1794,46 +1741,48 @@ public class AppearanceSettingsPage {
                     // replacing the single hand-rolled "Default" cell. Grid version of
                     // AppDelegate.swift:952-967 order, 4 columns per
                     // ThemeSettingsAppIconItem.swift:355-360 (`i % 4 == 0` row break).
-                    ItemListSectionHeader(title: this.localized("Appearance_AppIcon", "App Icon").toUpper(), topPad: 24)
-                    Column {
-                        Row {
-                            this.buildAppIconCell(0)
-                            this.buildAppIconCell(1)
-                            this.buildAppIconCell(2)
-                            this.buildAppIconCell(3)
-                        }
-                        .width(100.percent)
-                        .justifyContent(FlexAlign.SpaceBetween)
-                        .padding(left: 16, right: 16, top: 16)
+                    if (ALTERNATE_APP_ICONS_ENABLED) {
+                        ItemListSectionHeader(title: this.localized("Appearance_AppIcon", "App Icon").toUpper(), topPad: 24)
+                        Column {
+                            Row {
+                                this.buildAppIconCell(0)
+                                this.buildAppIconCell(1)
+                                this.buildAppIconCell(2)
+                                this.buildAppIconCell(3)
+                            }
+                            .width(100.percent)
+                            .justifyContent(FlexAlign.SpaceBetween)
+                            .padding(left: 16, right: 16, top: 16)
 
-                        Row {
-                            this.buildAppIconCell(4)
-                            this.buildAppIconCell(5)
-                            this.buildAppIconCell(6)
-                            this.buildAppIconCell(7)
-                        }
-                        .width(100.percent)
-                        .justifyContent(FlexAlign.SpaceBetween)
-                        .padding(left: 16, right: 16, top: 16)
+                            Row {
+                                this.buildAppIconCell(4)
+                                this.buildAppIconCell(5)
+                                this.buildAppIconCell(6)
+                                this.buildAppIconCell(7)
+                            }
+                            .width(100.percent)
+                            .justifyContent(FlexAlign.SpaceBetween)
+                            .padding(left: 16, right: 16, top: 16)
 
-                        Row {
-                            this.buildAppIconCell(8)
-                            this.buildAppIconCell(9)
-                            this.buildAppIconCell(10)
-                            // Index 11 is intentionally beyond appIconCount() (11 real icons,
-                            // indices 0..10) — this renders buildAppIconCell's invisible-spacer
-                            // branch so the 4th column keeps the same width in every row and the
-                            // three real cells above stay left-aligned under their own columns
-                            // instead of re-spreading across the full row width.
-                            this.buildAppIconCell(11)
+                            Row {
+                                this.buildAppIconCell(8)
+                                this.buildAppIconCell(9)
+                                this.buildAppIconCell(10)
+                                // Index 11 is intentionally beyond appIconCount() (11 real icons,
+                                // indices 0..10) — this renders buildAppIconCell's invisible-spacer
+                                // branch so the 4th column keeps the same width in every row and the
+                                // three real cells above stay left-aligned under their own columns
+                                // instead of re-spreading across the full row width.
+                                this.buildAppIconCell(11)
+                            }
+                            .width(100.percent)
+                            .justifyContent(FlexAlign.SpaceBetween)
+                            .padding(left: 16, right: 16, top: 16, bottom: 16)
                         }
-                        .width(100.percent)
-                        .justifyContent(FlexAlign.SpaceBetween)
-                        .padding(left: 16, right: 16, top: 16, bottom: 16)
+                        .backgroundColor(this.presentation.cardColor)
+                        .borderRadius(12)
+                        .margin(left: 16, right: 16)
                     }
-                    .backgroundColor(this.presentation.cardColor)
-                    .borderRadius(12)
-                    .margin(left: 16, right: 16)
 
                     // ========= #14 OTHER / #16 showNextMediaOnTap / #17 info =========
                     ItemListSectionHeader(title: this.localized("Appearance_Other", "Other").toUpper(), topPad: 24)

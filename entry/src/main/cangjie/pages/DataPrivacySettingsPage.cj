@@ -9,6 +9,7 @@ import ohos.resource.__GenerateResource__
 import kit.PerformanceAnalysisKit.Hilog
 import ohos_app_cangjie_entry.services.{
     getContactsService,
+    getDeviceContactsSyncService,
     setDeviceContactsSyncEnabled,
     isDeviceContactsSyncEnabled,
     getMiscSettingsStore,
@@ -230,6 +231,9 @@ public class DataPrivacySettingsPage {
                 this.syncContactsEnabled = false
                 let _ = spawn {
                     let ok = getContactsService().deleteAllContacts()
+                    // 服务器上的已上传通讯录已清空，本地的“已上传记录”也要清，
+                    // 否则重新打开同步时会被当作“都传过了”而什么也不传。
+                    getDeviceContactsSyncService().clearImportedState()
                     Hilog.info(0, "CjTelegram", "[DataPrivacy] deleteAllContacts ok=${ok}")
                     spawn(UIThread) {
                         =>
@@ -246,6 +250,10 @@ public class DataPrivacySettingsPage {
     private func onToggleSyncContacts(enabled: Bool): Unit {
         this.syncContactsEnabled = enabled
         setDeviceContactsSyncEnabled(enabled)
+        if (enabled) {
+            // 没有通讯录权限时 requestSync 直接返回，不会弹任何东西。
+            getDeviceContactsSyncService().requestSync("setting-on")
+        }
     }
 
     // RC-1(P0) 改动 1-c：函数体不动——ON 态经捕获层以 false 进入，OFF 态经 onChange 以 true

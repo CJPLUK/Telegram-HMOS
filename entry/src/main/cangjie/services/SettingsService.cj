@@ -6,7 +6,7 @@ import std.time.DateTime
 import kit.PerformanceAnalysisKit.Hilog
 import kit.ArkData.*
 import ohos_app_cangjie_entry.core.storage.{getAuthStorage, AuthStorage, registerLogoutHook, trOr}
-import ohos_app_cangjie_entry.router.routerPush
+import ohos_app_cangjie_entry.router.{routerPush, PAID_FEATURES_ENABLED}
 import ohos_app_cangjie_entry.core.mtproto.{TLObject, ChatResponse}
 import ohos_app_cangjie_entry.core.mtproto.{
     getMTProtoClient,
@@ -3440,7 +3440,13 @@ public func startSettingsAddAccountFlow(
         }
     }
     if (currentAccounts.size >= maximumAccounts) {
-        routerPush("PremiumLimitUpsellPage", "accounts")
+        if (PAID_FEATURES_ENABLED) {
+            routerPush("PremiumLimitUpsellPage", "accounts")
+        } else {
+            getUndoToastService().showUndo(
+                "You have reached the limit of ${maximumAccounts} accounts.",
+                durationMs: 3000, showProgress: false, showAction: false)
+        }
         return SettingsAddAccountOutcome.LimitPresented
     }
 

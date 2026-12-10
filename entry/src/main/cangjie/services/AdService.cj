@@ -75,30 +75,6 @@ class MessagesClickSponsoredMessage <: TLObject {
 }
 
 // =====================================================================
-// Model: SponsoredMessage
-// Parsed from messages.SponsoredMessages response
-// =====================================================================
-public class SponsoredMessage {
-    public var randomId: Array<Byte> = Array<Byte>(0, repeat: 0)
-    // message: string (required) — 广告正文
-    public var message: String = ""
-    // url: flags.11?string — 跳转链接
-    public var url: String = ""
-    // button_text: string (required) — 按钮文本（如 "Open"）
-    public var buttonText: String = ""
-    // start_param: flags.0?string — bot deep-link 参数
-    public var startParam: String = ""
-    // sponsor_info: flags.7?string — 赞助商说明（可含 markdown 链接）
-    public var sponsorInfo: String = ""
-    // additional_info: flags.8?string — 附加说明
-    public var additionalInfo: String = ""
-    // from_id peer info (flags.3?Peer) — 来源频道/用户 id
-    public var channelId: Int64 = 0
-    public var channelAccessHash: Int64 = 0
-    public var channelTitle: String = ""
-}
-
-// =====================================================================
 // AdService singleton
 // =====================================================================
 private var _adServiceInstance: Option<AdService> = None
@@ -125,9 +101,9 @@ public class AdService {
      * TL: messages.getSponsoredMessages#3d6ce850 flags:# peer:InputPeer msgId:flags.0?int = messages.SponsoredMessages
      * @param channelId   频道 peer id
      * @param accessHash  频道 access hash
-     * @return SponsoredMessage 列表（通常0或1条）
+     * @return 赞助消息列表（通常 0 或 1 条），解析见 core/mtproto/TLSponsoredMessages.cj
      */
-    public func getSponsoredMessages(channelId: Int64, accessHash: Int64): ArrayList<SponsoredMessage> {
+    public func getSponsoredMessages(channelId: Int64, accessHash: Int64): ArrayList<TLSponsoredMessage> {
         let client = getMTProtoClient()
         let req = MessagesGetSponsoredMessages()
         req.channelId = channelId
@@ -140,7 +116,7 @@ public class AdService {
 
         if (responseData.size == 0) {
             Hilog.info(0, "CjTelegram", "[AdService] getSponsoredMessages empty response")
-            return ArrayList<SponsoredMessage>()
+            return ArrayList<TLSponsoredMessage>()
         }
 
         let checkD = TLDeserializer(responseData)
@@ -149,10 +125,12 @@ public class AdService {
             let errorCode = checkD.readInt32()
             let errorMsg = checkD.readString()
             Hilog.info(0, "CjTelegram", "[AdService] getSponsoredMessages RPC error ${errorCode}: ${errorMsg}")
-            return ArrayList<SponsoredMessage>()
+            return ArrayList<TLSponsoredMessage>()
         }
 
-        return parseSponsoredMessagesResponse(responseData)
+        let messages = parseSponsoredMessages(responseData)
+        Hilog.info(0, "CjTelegram", "[AdService] getSponsoredMessages parsed ${messages.size}")
+        return messages
     }
 
     /**
@@ -205,120 +183,5 @@ public class AdService {
         let d = TLDeserializer(responseData)
         let constructor = d.readUInt32()
         return constructor == TLConstructors.BOOL_TRUE
-    }
-
-    /**
-     * 解析 messages.SponsoredMessages 响应
-     * messages.sponsoredMessages#c9EE1D87 flags:# posts_between:flags.0?int messages:Vector<SponsoredMessage> ...
-     * Constructor: 0xc9ee1d87  (sponsoredMessages)  /  0x1839490f (sponsoredMessagesEmpty)
-     * SponsoredMessage constructor: 0x3a836df8
-     * fields: flags random_id:bytes from_id:?Peer chat_invite:?ChatInvite ... message:string ... url:?string
-     */
-    private func parseSponsoredMessagesResponse(data: Array<Byte>): ArrayList<SponsoredMessage> {
-        let result = ArrayList<SponsoredMessage>()
-        if (data.size < 4) {
-            return result
-        }
-        let d = TLDeserializer(data)
-        let responseConstructor = d.readUInt32()
-
-        // sponsoredMessagesEmpty#1839490f — no ads
-        if (responseConstructor == 0x1839490f) {
-            Hilog.info(0, "CjTelegram", "[AdService] sponsoredMessagesEmpty — no sponsored messages")
-            return result
-        }
-
-        // sponsoredMessages#c9ee1d87 flags:# posts_between:flags.0?int messages:Vector<SponsoredMessage> chats:Vector<Chat> users:Vector<User>
-        if (responseConstructor != 0xc9ee1d87) {
-            Hilog.info(0, "CjTelegram", "[AdService] Unknown sponsoredMessages constructor: ${responseConstructor}")
-            return result
-        }
-
-        let flags = d.readUInt32()
-        // posts_between is flags.0 optional int
-        if ((flags & 1u32) != 0u32) {
-            let _ = d.readInt32()
-        }
-
-        // messages: Vector<SponsoredMessage>
-        let vecConstructor = d.readUInt32()
-        if (vecConstructor != TLConstructors.VECTOR) {
-            Hilog.info(0, "CjTelegram", "[AdService] Expected VECTOR for messages, got ${vecConstructor}")
-            return result
-        }
-        let msgCount = d.readInt32()
-        Hilog.info(0, "CjTelegram", "[AdService] Parsing ${msgCount} sponsored messages")
-
-        var i: Int32 = 0
-        while (i < msgCount) {
-            let msgConstructor = d.readUInt32()
-            // sponsoredMessage#3a836df8 flags:# ... random_id:bytes ...
-            if (msgConstructor != 0x3a836df8) {
-                Hilog.info(0, "CjTelegram", "[AdService] Unknown SponsoredMessage constructor: ${msgConstructor}, skipping rest")
-                return result
-            }
-            let msgFlags = d.readUInt32()
-            let sm = SponsoredMessage()
-            // random_id: bytes
-            sm.randomId = d.readBytes()
-            // from_id: flags.3?Peer
-            if ((msgFlags & 8u32) != 0u32) {
-                // skip Peer (4 bytes constructor + fields)
-                let _ = d.readUInt32()
-                let _ = d.readInt64()
-            }
-            // chat_invite: flags.4?ChatInvite — skip if present (complex)
-            if ((msgFlags & 16u32) != 0u32) {
-                // ChatInvite is complex, skip string (invite hash)
-                let _ = d.readString()
-            }
-            // chat_invite_hash: flags.4?string
-            if ((msgFlags & 16u32) != 0u32) {
-                let _ = d.readString()
-            }
-            // channel_post: flags.2?int
-            if ((msgFlags & 4u32) != 0u32) {
-                let _ = d.readInt32()
-            }
-            // start_param: flags.0?string
-            if ((msgFlags & 1u32) != 0u32) {
-                sm.startParam = d.readString()
-            }
-            // app: flags.9?BotApp — complex, skip
-            // webpage: flags.10?SponsoredWebPage — complex, skip
-            // message: string (required)
-            sm.message = d.readString()
-            // entities: flags.1?Vector<MessageEntity> — skip
-            if ((msgFlags & 2u32) != 0u32) {
-                let entVec = d.readUInt32()
-                if (entVec == TLConstructors.VECTOR) {
-                    let entCount = d.readInt32()
-                    var ei: Int32 = 0
-                    while (ei < entCount) {
-                        let _ = d.readUInt32() // entity constructor
-                        let _ = d.readInt32()  // offset
-                        let _ = d.readInt32()  // length
-                        ei += 1
-                    }
-                }
-            }
-            // url: flags.11?string
-            if ((msgFlags & 2048u32) != 0u32) {
-                sm.url = d.readString()
-            }
-            // button_text: string (required)
-            sm.buttonText = d.readString()
-            // sponsor_info: flags.7?string — 赞助商信息（可含 markdown 链接）
-            if ((msgFlags & 128u32) != 0u32) {
-                sm.sponsorInfo = d.readString()
-            }
-            // additional_info: flags.8?string — 附加说明
-            if ((msgFlags & 256u32) != 0u32) {
-                sm.additionalInfo = d.readString()
-            }
-            result.add(sm)
-            i += 1
-        }
-        return result
     }
 }

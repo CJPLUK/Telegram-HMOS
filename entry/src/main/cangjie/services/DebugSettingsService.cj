@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.services
 
+import ohos_app_cangjie_entry.utils.appDisplayName
 import kit.PerformanceAnalysisKit.Hilog
 import kit.ArkData.*
 import std.collection.ArrayList
@@ -365,7 +366,7 @@ public class DebugSettingsService {
      * 详见交付报告：目标侧无源侧的多子系统磁盘日志目录，无法逐行区分内容）。
      */
     public func buildSendableLogText(rowLabel: String): String {
-        let header = "=== CJ Telegram Debug Log (${rowLabel}) ===\n"
+        let header = "=== ${appDisplayName()} Debug Log (${rowLabel}) ===\n"
         return header + this.readLogs()
     }
 

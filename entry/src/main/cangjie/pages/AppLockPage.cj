@@ -1387,7 +1387,7 @@ public class AppLockPage {
             .clip(true)
             .margin(left: 16, right: 16, top: 24)
 
-            Text("When a passcode is set, a lock icon appears above your chat list. Tap it to lock your Telegram app.")
+            Text("When a passcode is set, a lock icon appears above your chat list. Tap it to lock the app.")
                 .fontSize(14)
                 .fontColor(0x6D6D72)
                 .textAlign(TextAlign.Start)
@@ -1518,7 +1518,7 @@ public class AppLockPage {
                 .width(100.percent)
                 .margin(top: 24)
 
-            Text("When a passcode is set, a lock icon appears above your chat list. Tap it to lock your Telegram app.")
+            Text("When a passcode is set, a lock icon appears above your chat list. Tap it to lock the app.")
                 .fontSize(16)
                 .fontColor(0x6D6D72)
                 .textAlign(TextAlign.Center)

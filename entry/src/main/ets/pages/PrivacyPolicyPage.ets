@@ -1,14 +1,14 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
 import { CustomTransition } from '../router/CustomTransition';
 
-// route_map buildFunction for "MediaPickerScreen": 薄 ArkTS NavDestination 壳，内嵌仓颉页。
+// route_map buildFunction for "PrivacyPolicyPage": 薄 ArkTS NavDestination 壳，内嵌仓颉页。
 @Builder
-export function mediaPickerScreenBuilder() {
-  MediaPickerScreenShell();
+export function privacyPolicyPageBuilder() {
+  PrivacyPolicyPageShell();
 }
 
 @Component
-struct MediaPickerScreenShell {
+struct PrivacyPolicyPageShell {
   // CTL-SHARED-003: push 转场位移/遮罩(由 CustomTransition 驱动)
   @State ctTransX: number = 0;
   @State ctTransY: number = 0;
@@ -20,7 +20,7 @@ struct MediaPickerScreenShell {
       Stack() {
       CJHybridComponent({
         library: 'ohos_app_cangjie_entry',
-        component: 'MediaPickerScreen'
+        component: 'PrivacyPolicyPage'
       })
         .width('100%')
         .height('100%');

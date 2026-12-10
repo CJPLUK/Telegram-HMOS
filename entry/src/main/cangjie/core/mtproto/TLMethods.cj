@@ -6362,6 +6362,22 @@ public class ContactsResolvePhone <: TLObject {
 }
 
 /**
+ * contacts.importContactToken#13005788 token:string = User
+ *
+ * 用临时联系人 token（t.me/contact/<token>，由对方 contacts.exportContactToken 生成）换取用户。
+ * token 过期或无效时返回 IMPORT_TOKEN_INVALID。
+ */
+public class ContactsImportContactToken <: TLObject {
+    public var token: String = ""
+
+    public func getConstructorId(): UInt32 { return 0x13005788 }
+
+    public func serialize(serializer: TLSerializer) {
+        serializer.writeString(this.token)
+    }
+}
+
+/**
  * channels.toggleUsername#50f24105 channel:InputChannel username:string active:Bool = Bool
  *
  * tl_codegen verified: 0x50f24105

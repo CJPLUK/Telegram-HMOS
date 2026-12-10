@@ -2,39 +2,35 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "module description"
+      "value": "Messaging client built on the Telegram API"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "Chats, calls and media"
     },
     {
       "name": "EntryAbility_label",
-      "value": "Telegram"
+      "value": "Yanjian · Unofficial Telegram"
     },
     {
       "name": "perm_location_reason",
-      "value": "Used to share your location and find nearby places."
+      "value": "Used to send your location or live location in a chat."
     },
     {
       "name": "perm_biometric_reason",
-      "value": "Used to unlock the app with biometric authentication."
+      "value": "Used to unlock the app lock with fingerprint or face."
     },
     {
       "name": "perm_microphone_reason",
-      "value": "Used to record audio for voice messages and video."
+      "value": "Used to record voice and video messages and to make voice and video calls."
     },
     {
       "name": "perm_camera_reason",
-      "value": "Used to capture video for video calls."
+      "value": "Used to take photos and videos, make video calls and scan QR codes."
     },
     {
       "name": "perm_contacts_reason",
-      "value": "Used to find your friends on Telegram and invite contacts."
-    },
-    {
-      "name": "perm_photolibrary_reason",
-      "value": "Used to choose photos and videos from your gallery."
+      "value": "Used to find which of your contacts use Telegram."
     }
   ]
 }

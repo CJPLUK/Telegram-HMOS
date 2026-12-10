@@ -41,7 +41,7 @@ private let TAB_VOICE: Int32 = 3
 private let TAB_AUDIO: Int32 = 4
 private let TAB_GIFS:  Int32 = 5
 
-private let SHARED_MEDIA_FILE_URI_BUNDLE: String = "com.hmcangjie.telegram"
+private let SHARED_MEDIA_FILE_URI_BUNDLE: String = "com.hmcangjie.messenger"
 
 // ─── SharedMediaPage ─────────────────────────────────────────────────────────
 

@@ -13,7 +13,7 @@ import ohos_app_cangjie_entry.core.storage.{PresentationSnapshot, currentPresent
 import ohos_app_cangjie_entry.router.*
 import ohos_app_cangjie_entry.utils.formatRelativeTimestamp
 
-private let DOWNLOADS_FILE_URI_BUNDLE: String = "com.hmcangjie.telegram"
+private let DOWNLOADS_FILE_URI_BUNDLE: String = "com.hmcangjie.messenger"
 
 /**
  * Global search "Downloads" pane (iOS ChatListSearchListPaneNode with

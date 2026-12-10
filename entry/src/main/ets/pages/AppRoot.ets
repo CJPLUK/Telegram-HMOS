@@ -36,6 +36,9 @@ struct AppRootShell {
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]);
     }
     .hideTitleBar(true)
+    // This is the bottom of the stack: popping it would leave an empty Navigation (a white
+    // screen). The consent screen is left through its own Agree / Disagree buttons.
+    .onBackPressed(() => true)
     .translate({ x: `${this.ctTransX}%`, y: `${this.ctTransY}%` })
     .onReady((ctx: NavDestinationContext) => {
       this.ctNavId = ctx.navDestinationId ?? '';

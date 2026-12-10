@@ -17,6 +17,7 @@ import ohos.resource.__GenerateResource__
 import ohos_app_cangjie_entry.utils.{isSingleEmoji, containsOnlyEmoji, emojiCount, splitEmojiClusters, safeAnimateTo, parsePhoneNumber, formatPhoneNumber, chatOpenPerfBubbleAppeared}
 import ohos.arkui.component_utils.ComponentUtils
 import ohos_app_cangjie_entry.app.getAppState
+import ohos_app_cangjie_entry.router.PAID_FEATURES_ENABLED
 // diag-suite_settings_appearance-TC-0413-round4.md OF-2 / RC-E: MessageDateHeader (below) reads the
 // theme snapshot directly — this is an intentional exception to this file's "renderer never reads
 // @StorageLink/currentPresentation(), caller feeds colour" invariant (see MessageBubble/
@@ -1797,7 +1798,7 @@ public class MessageBubble {
                     .fontColor(if (isSent) { this.bubbleOutTextColor } else { this.bubbleInTextColor })
                     .maxLines(5).margin(top: 4)
             }
-            if (this.message.invoicePaymentButtonTitle.size > 0) {
+            if (PAID_FEATURES_ENABLED && this.message.invoicePaymentButtonTitle.size > 0) {
                 Button(this.message.invoicePaymentButtonTitle)
                     .width(100.percent).height(42)
                     .fontSize(15).fontWeight(FontWeight.Medium)
