@@ -70,9 +70,10 @@ private func parseUserProfileParam(raw: String): (Int64, String) {
     }
 }
 
-// 系统返回键：UserProfilePage.ets onBackPressed 同步派发 userProfilePage.backPressed。iOS 上头像展开态
-// （PeerInfoHeaderNode.isAvatarExpanded）按返回先收起头像、分享面板/菜单先关闭，都不出栈；本页消费后
-// 同步回调 userProfile.backHandled，ArkTS 不再 pop。
+// 系统返回键：UserProfilePage.ets onBackPressed 同步派发 userProfilePage.backPressed。分享面板/菜单/
+// 确认框打开时先关闭、不出栈；本页消费后同步回调 userProfile.backHandled，ArkTS 不再 pop。
+// 头像展开态（PeerInfoHeaderNode.isAvatarExpanded）不拦截返回：iOS PeerInfoScreen 的 .back 一律
+// controller.dismiss()，从会话导航栏头像进来（初始即展开）按返回应直接回到会话。
 let USER_PROFILE_BACK_EVENT: String = "userProfilePage.backPressed"
 let USER_PROFILE_BACK_HANDLED: String = "userProfile.backHandled"
 var g_userProfileBackSubscribed: Bool = false
@@ -214,7 +215,7 @@ public class UserProfilePage {
     @State var pendingContactPhotoSuggest: Bool = false
     @State var muteAnimationSerial: Int64 = 0
     // S6-01: iOS PeerInfoHeaderNode.isAvatarExpanded — tapping the round avatar expands it into the
-    // full-bleed header; back (or tapping the header back button) collapses it again.
+    // full-bleed header. Back (system or the header back button) leaves the page in either state.
     @State var avatarExpanded: Bool = false
     // S6-13 / S5-20 style share sheet (iOS ShareController with the t.me link)
     @State var showShareSheet: Bool = false
@@ -284,10 +285,6 @@ public class UserProfilePage {
         }
         if (this.showEditContact) {
             this.showEditContact = false
-            return true
-        }
-        if (this.avatarExpanded) {
-            this.avatarExpanded = false
             return true
         }
         return false
@@ -1483,6 +1480,8 @@ public class UserProfilePage {
             .width(100.percent)
             .height(100.percent)
             .backgroundColor(0xF2F2F7)
+            // 内容不足一屏时 Scroll 默认把子项沿主轴居中，紧凑头部会被顶到屏幕中部、上方留一大块空白。
+            .align(Alignment.Top)
             .padding(top: if (this.showsExpandedHeader()) { 0.0 } else { getSafeAreaTop() }, bottom: getSafeAreaBottom())
             .scrollBar(BarState.Off)
 
@@ -1694,7 +1693,7 @@ public class UserProfilePage {
                         .borderRadius(22)
                         .justifyContent(FlexAlign.Center)
                         .alignItems(HorizontalAlign.Center)
-                        .onClick({ _ => this.avatarExpanded = false })
+                        .onClick({ _ => routerPop() })
                     Blank().layoutWeight(1)
                     if (this.canEditPeer()) {
                         Column {
