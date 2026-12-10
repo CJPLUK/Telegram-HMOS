@@ -1,6 +1,16 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
 import { CustomTransition } from '../router/CustomTransition';
 import { window } from '@kit.ArkUI';
+import { dispatchEvent, registerArkFunc } from 'libohos_app_cangjie_entry.so';
+
+// System back goes to the Cangjie page first (PeerInfoPage.cj registerPeerInfoBackHandler): while a
+// viewer opened from a shared-media pane is up it closes the viewer and calls this function back
+// synchronously, and the page stays on the stack; otherwise the page is popped as before.
+let peerInfoBackHandled: boolean = false;
+registerArkFunc('peerInfo.backHandled', (_arg: string, onResult: (r: string) => void): void => {
+  peerInfoBackHandled = true;
+  onResult('{}');
+});
 
 // route_map buildFunction for "PeerInfoPage": 薄 ArkTS NavDestination 壳，内嵌仓颉页。
 @Builder
@@ -66,6 +76,11 @@ struct PeerInfoPageShell {
     })
     .onDisAppear(() => {
       CustomTransition.unregister(this.ctNavId);
+    })
+    .onBackPressed((): boolean => {
+      peerInfoBackHandled = false;
+      dispatchEvent('peerInfoPage.backPressed', '{}');
+      return peerInfoBackHandled;
     });
   }
 }

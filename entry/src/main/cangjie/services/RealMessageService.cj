@@ -1435,7 +1435,8 @@ public class RealMessageService {
         peerId: Int64,
         query: String,
         filterObject: TLObject,
-        limit: Int32
+        limit: Int32,
+        offsetId!: Int32 = 0
     ): MessagesHistoryResponse {
         Hilog.info(0, "CjTelegram", "[RealMessageService] searchMessages(filtered): limit=${limit}")
         let client = getMTProtoClient()
@@ -1445,6 +1446,8 @@ public class RealMessageService {
         req.q = query
         req.filter = filterObject
         req.limit = limit
+        // Paging: only messages older than offsetId (0 = start from the latest).
+        req.offsetId = offsetId
 
         let responseData = client.sendRequest(req.toBytes())
 

@@ -9,7 +9,8 @@ import kit.PerformanceAnalysisKit.Hilog
 import ohos_app_cangjie_entry.services.*
 import ohos_app_cangjie_entry.core.mtproto.*
 import ohos_app_cangjie_entry.router.*
-import ohos_app_cangjie_entry.components.{ProfileMuteIcon, CustomEmojiImage, DurationPickerSheet, ContextMenuView, ContextMenuItem, Avatar}
+import ohos_app_cangjie_entry.components.{ProfileMuteIcon, CustomEmojiImage, DurationPickerSheet, ContextMenuView, ContextMenuItem, Avatar,
+    ImageViewer, ImageItem, VideoPlayer, VideoData}
 import ohos_app_cangjie_entry.interop.*
 import ohos_app_cangjie_entry.utils.{formatClockHHMM, formatRelativeTime}
 import ohos.resource.__GenerateResource__
@@ -226,7 +227,21 @@ public class UserProfilePage {
     // S6-24: Groups in common (messages.getCommonChats)
     @State var commonGroups: ArrayList<ChatResponse> = ArrayList<ChatResponse>()
     @State var commonGroupsLoaded: Bool = false
+    // Mirrors commonGroups.size > 0 as a state variable of its own: a child @Prop only follows a
+    // plain state variable, a compound expression at the call site is evaluated once.
+    @State var hasCommonGroups: Bool = false
     @State var selectedProfileTab: String = ""
+    // Bumped when the page scroll reaches its end: the selected shared-media pane loads its next page.
+    @State var paneLoadMoreTick: Int64 = 0
+    // Full-screen viewers for items opened from the inline shared-media panes.
+    @State var showPaneImageViewer: Bool = false
+    @State var paneViewerImages: ArrayList<ImageItem> = ArrayList<ImageItem>()
+    @State var paneViewerIndex: Int64 = 0
+    @State var showPaneVideoPlayer: Bool = false
+    @State var paneVideoData: VideoData = VideoData()
+    @State var showPaneGif: Bool = false
+    @State var paneGifPath: String = ""
+    @State var paneGifIsVideo: Bool = true
     // S6-20: the Add to Contacts row opens the contact form in "add" mode
     @State var editContactIsAdd: Bool = false
     // long-press tracking for info rows (same shape as PeerInfoPage member rows)
@@ -254,6 +269,18 @@ public class UserProfilePage {
     // ==================== 系统返回键 ====================
 
     private func handleSystemBack(): Bool {
+        if (this.showPaneImageViewer) {
+            this.showPaneImageViewer = false
+            return true
+        }
+        if (this.showPaneVideoPlayer) {
+            this.showPaneVideoPlayer = false
+            return true
+        }
+        if (this.showPaneGif) {
+            this.showPaneGif = false
+            return true
+        }
         if (this.showAvatarViewer) {
             this.showAvatarViewer = false
             return true
@@ -455,6 +482,7 @@ public class UserProfilePage {
             launch {
                 if (this.peerId != uid) { return }
                 this.commonGroups = chats
+                this.hasCommonGroups = chats.size > 0
                 this.commonGroupsLoaded = true
             }
         }
@@ -474,10 +502,6 @@ public class UserProfilePage {
             return "${chat.participantsCount} members"
         }
         return if (chat.isBroadcast) { "channel" } else { "group" }
-    }
-
-    private func openSharedMediaTab(tab: Int64): Unit {
-        routerPush("SharedMediaPage", "user:${this.peerId}:${tab}")
     }
 
     private var _avatarCallbackRegistered: Bool = false
@@ -1484,6 +1508,7 @@ public class UserProfilePage {
             .align(Alignment.Top)
             .padding(top: if (this.showsExpandedHeader()) { 0.0 } else { getSafeAreaTop() }, bottom: getSafeAreaBottom())
             .scrollBar(BarState.Off)
+            .onReachEnd({ => this.paneLoadMoreTick += 1 })
 
             // --------- 屏蔽确认对话框 ---------
             if (this.showBlockConfirm) {
@@ -1630,6 +1655,24 @@ public class UserProfilePage {
             // --------- 分享面板（username 行 → t.me 链接） ---------
             if (this.showShareSheet) {
                 this.shareSheet()
+            }
+
+            // --------- Viewers for the inline shared-media panes ---------
+            if (this.showPaneImageViewer) {
+                ImageViewer(
+                    images: this.paneViewerImages,
+                    initialIndex: this.paneViewerIndex,
+                    onClose: { => this.showPaneImageViewer = false }
+                )
+            }
+            if (this.showPaneVideoPlayer) {
+                VideoPlayer(
+                    video: this.paneVideoData,
+                    onClose: { => this.showPaneVideoPlayer = false }
+                )
+            }
+            if (this.showPaneGif) {
+                this.paneGifOverlay()
             }
 
             // --------- Toast ---------
@@ -1836,43 +1879,40 @@ public class UserProfilePage {
         .onClick({ _ => this.showShareSheet = false })
     }
 
-    // ==================== @Builder: 页签条（iOS PeerInfoPaneContainerNode：Media/Files/Links/Voice/Audio/GIFs/Groups） ====================
+    // ==================== @Builder: shared-media tabs and inline panes ====================
 
-    @Builder
-    func profileTabPill(label: String, key: String, action: () -> Unit) {
-        Text(label)
-            .fontSize(13)
-            .fontWeight(if (this.selectedProfileTab == key) { FontWeight.Medium } else { FontWeight.Normal })
-            .fontColor(0xFF000000)
-            .maxLines(1)
-            .textAlign(TextAlign.Center)
-            .layoutWeight(1)
-            .height(36)
-            .borderRadius(18)
-            .backgroundColor(if (this.selectedProfileTab == key) { 0xFFE5E5EA } else { Color.Transparent })
-            .onClick({ _ => action() })
-    }
-
+    // iOS PeerInfoPaneContainerNode: one tab per category that has content (Media, Files, Audio, Voice,
+    // Links, GIFs, then Groups), and the selected category is laid out here in the profile.
+    // ProfileSharedMediaPanes owns the tabs and the media panes; the Groups pane is ours because
+    // the common groups live on this page.
     @Builder
     func profileTabsSection() {
         Column {
-            Row {
-                this.profileTabPill(trSource("Media"), "media", { => this.openSharedMediaTab(0) })
-                this.profileTabPill(trSource("Files"), "files", { => this.openSharedMediaTab(1) })
-                this.profileTabPill(trSource("Links"), "links", { => this.openSharedMediaTab(2) })
-                this.profileTabPill(trSource("Voice"), "voice", { => this.openSharedMediaTab(3) })
-                this.profileTabPill(trSource("Audio"), "audio", { => this.openSharedMediaTab(4) })
-                this.profileTabPill(trSource("GIFs"), "gifs", { => this.openSharedMediaTab(5) })
-                if (this.commonGroups.size > 0) {
-                    this.profileTabPill(trSource("Groups"), "groups", { => this.selectedProfileTab = "groups" })
-                }
-            }
-            .width(100.percent)
-            .padding(4)
-            .backgroundColor(0xFFFFFFFF)
-            .borderRadius(22)
+            ProfileSharedMediaPanes(
+                peerType: "user",
+                peerId: this.peerId,
+                hasMembers: false,
+                hasGroups: this.hasCommonGroups,
+                loadMoreTick: this.paneLoadMoreTick,
+                onTabChanged: { key: String => this.selectedProfileTab = key },
+                onOpenImages: { images: ArrayList<ImageItem>, index: Int64 =>
+                    this.paneViewerImages = images
+                    this.paneViewerIndex = index
+                    this.showPaneImageViewer = true
+                },
+                onOpenVideo: { video: VideoData =>
+                    this.paneVideoData = video
+                    this.showPaneVideoPlayer = true
+                },
+                onOpenGif: { path: String, isVideo: Bool =>
+                    this.paneGifPath = path
+                    this.paneGifIsVideo = isVideo
+                    this.showPaneGif = true
+                },
+                onToast: { msg: String => this.showToastMsg(msg) }
+            )
 
-            if (this.selectedProfileTab == "groups") {
+            if (this.selectedProfileTab == PROFILE_PANE_GROUPS && this.hasCommonGroups) {
                 Column {
                     ForEach(this.commonGroups.toArray(), itemGeneratorFunc: { chat: ChatResponse, _i: Int64 =>
                         this.commonGroupRow(chat)
@@ -1880,13 +1920,49 @@ public class UserProfilePage {
                 }
                 .width(100.percent)
                 .backgroundColor(0xFFFFFFFF)
-                .borderRadius(14)
-                .margin(top: 12)
-                .clip(true)
             }
         }
-        .width(92.percent)
-        .margin(top: 16)
+        .width(100.percent)
+        .constraintSize(minHeight: this.paneAreaMinHeightVp())
+    }
+
+    /**
+     * iOS gives the pane container the height of the screen, so the tab strip can be scrolled up to
+     * the top and stays put when a shorter pane is selected. Without it, switching from a long pane
+     * to a short one shortens the page and the tabs jump away from under the finger.
+     * 68 = the 60 trailing spacer below the section plus an 8 gap under the status bar.
+     */
+    private func paneAreaMinHeightVp(): Float64 {
+        if (this.selectedProfileTab.isEmpty() || this.pageHeightVp <= 0.0) { return 0.0 }
+        let h = this.pageHeightVp - getSafeAreaTop() - getSafeAreaBottom() - 68.0
+        return if (h > 0.0) { h } else { 0.0 }
+    }
+
+    /** A GIF opened from the GIFs pane, looped full screen: Telegram GIFs are silent mp4, real .gif files animate in Image. */
+    @Builder
+    func paneGifOverlay() {
+        Column {
+            if (this.paneGifIsVideo) {
+                Video(src: this.paneGifPath)
+                    .width(100.percent)
+                    .height(100.percent)
+                    .autoPlay(true)
+                    .loop(true)
+                    .muted(true)
+                    .controls(false)
+                    .objectFit(ImageFit.Contain)
+            } else {
+                Image(this.paneGifPath)
+                    .width(100.percent)
+                    .height(100.percent)
+                    .objectFit(ImageFit.Contain)
+            }
+        }
+        .width(100.percent)
+        .height(100.percent)
+        .backgroundColor(0xFF000000)
+        .justifyContent(FlexAlign.Center)
+        .onClick({ _ => this.showPaneGif = false })
     }
 
     @Builder
