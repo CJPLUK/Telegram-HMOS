@@ -3,12 +3,19 @@ import { themedPage } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 import { EmojiGridPanel } from './EmojiGridPanel';
 import {
-  setEmojiGridUpdateListener, setStickerGridUpdateListener, EmojiGridUpdate
+  addEmojiGridUpdateListener, removeEmojiGridUpdateListener,
+  addStickerGridUpdateListener, removeStickerGridUpdateListener, EmojiGridUpdate
 } from '../interop/impls/EmojiGridImpl';
-import { setAttachGridUpdateListener, AttachGridUpdate } from '../interop/impls/AttachGridImpl';
+import {
+  addAttachGridUpdateListener, removeAttachGridUpdateListener, AttachGridUpdate
+} from '../interop/impls/AttachGridImpl';
 import { AttachPhotoGrid } from './AttachPhotoGrid';
-import { setAttachMapUpdateListener, AttachMapUpdate } from '../interop/impls/AttachMapImpl';
-import { setAttachLocationUpdateListener, AttachLocationUpdate } from '../interop/impls/AttachLocationImpl';
+import {
+  addAttachMapUpdateListener, removeAttachMapUpdateListener, AttachMapUpdate
+} from '../interop/impls/AttachMapImpl';
+import {
+  addAttachLocationUpdateListener, removeAttachLocationUpdateListener, AttachLocationUpdate
+} from '../interop/impls/AttachLocationImpl';
 import { AttachLocationView } from './AttachLocationView';
 import { dispatchEvent, registerArkFunc } from 'libohos_app_cangjie_entry.so';
 import { KeyboardAvoidMode, UIContext } from '@kit.ArkUI';
@@ -98,10 +105,18 @@ struct ChatRoomPageShell {
   @State attachLocH: number = 0;
   @State attachLocState: string = '';
 
+  // This shell's own registrations on the overlay channels (see OverlayListeners): another chat
+  // page may be alive on the stack, and each one removes only what it added.
+  private emojiGridListener: number = 0;
+  private stickerGridListener: number = 0;
+  private attachGridListener: number = 0;
+  private attachMapListener: number = 0;
+  private attachLocationListener: number = 0;
+
   aboutToAppear(): void {
     chatRoomKeyboardAvoidCtx = this.getUIContext();
     applyChatRoomKeyboardAvoid(true);
-    setEmojiGridUpdateListener((u: EmojiGridUpdate): void => {
+    this.emojiGridListener = addEmojiGridUpdateListener((u: EmojiGridUpdate): void => {
       this.emojiGridVisible = u.visible && u.w > 0 && u.h > 0;
       this.emojiGridX = px2vp(u.x);
       this.emojiGridY = px2vp(u.y);
@@ -112,14 +127,14 @@ struct ChatRoomPageShell {
       this.emojiGridScrollRow = u.sr ?? -1;
       this.emojiGridScrollSeq = u.ss ?? 0;
     });
-    setAttachGridUpdateListener((u: AttachGridUpdate): void => {
+    this.attachGridListener = addAttachGridUpdateListener((u: AttachGridUpdate): void => {
       this.attachGridVisible = u.visible && u.w > 0 && u.h > 0;
       this.attachGridX = px2vp(u.x);
       this.attachGridY = px2vp(u.y);
       this.attachGridW = px2vp(u.w);
       this.attachGridH = px2vp(u.h);
     });
-    setAttachMapUpdateListener((u: AttachMapUpdate): void => {
+    this.attachMapListener = addAttachMapUpdateListener((u: AttachMapUpdate): void => {
       this.attachMapVisible = u.visible && u.w > 0 && u.h > 0;
       this.attachMapX = px2vp(u.x);
       this.attachMapY = px2vp(u.y);
@@ -128,7 +143,7 @@ struct ChatRoomPageShell {
       this.attachMapLat = u.lat;
       this.attachMapLng = u.lng;
     });
-    setAttachLocationUpdateListener((u: AttachLocationUpdate, raw: string): void => {
+    this.attachLocationListener = addAttachLocationUpdateListener((u: AttachLocationUpdate, raw: string): void => {
       this.attachLocVisible = u.visible && u.w > 0 && u.h > 0;
       this.attachLocX = px2vp(u.x);
       this.attachLocY = px2vp(u.y);
@@ -136,7 +151,7 @@ struct ChatRoomPageShell {
       this.attachLocH = px2vp(u.h);
       this.attachLocState = raw;
     });
-    setStickerGridUpdateListener((u: EmojiGridUpdate): void => {
+    this.stickerGridListener = addStickerGridUpdateListener((u: EmojiGridUpdate): void => {
       this.stkGridVisible = u.visible && u.w > 0 && u.h > 0;
       this.stkGridX = px2vp(u.x);
       this.stkGridY = px2vp(u.y);
@@ -151,11 +166,11 @@ struct ChatRoomPageShell {
   aboutToDisappear(): void {
     applyChatRoomKeyboardAvoid(false);
     chatRoomKeyboardAvoidCtx = null;
-    setEmojiGridUpdateListener(null);
-    setStickerGridUpdateListener(null);
-    setAttachGridUpdateListener(null);
-    setAttachMapUpdateListener(null);
-    setAttachLocationUpdateListener(null);
+    removeEmojiGridUpdateListener(this.emojiGridListener);
+    removeStickerGridUpdateListener(this.stickerGridListener);
+    removeAttachGridUpdateListener(this.attachGridListener);
+    removeAttachMapUpdateListener(this.attachMapListener);
+    removeAttachLocationUpdateListener(this.attachLocationListener);
   }
 
   build() {

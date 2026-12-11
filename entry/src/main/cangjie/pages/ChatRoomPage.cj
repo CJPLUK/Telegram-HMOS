@@ -8444,7 +8444,7 @@ public class ChatRoomPage {
         let payload = "{\"visible\":${show},\"x\":${Int64(this.attachMapXPx)}," +
             "\"y\":${Int64(this.attachMapYPx)},\"w\":${Int64(this.attachMapWPx)}," +
             "\"h\":${Int64(this.attachMapHPx)},\"lat\":${this.attachMapLat},\"lng\":${this.attachMapLng}}"
-        callArk("attachMap.update", payload)
+        this.sendToAttachOverlay("attachMap.update", payload)
     }
 
     private func onAttachMapGeometry(x: Float64, y: Float64, w: Float64, h: Float64, lat: Float64, lng: Float64): Unit {
@@ -8457,12 +8457,29 @@ public class ChatRoomPage {
         this.pushAttachMap(true)
     }
 
+    /**
+     * Sends one message of the attachment sheet's overlay channels to the page shell.
+     *
+     * These are sent from ArkUI event callbacks (the button's onClick, the slot's onAreaChange,
+     * the re-measure pass), which run without a JS value scope. callArk tries the call inline
+     * first, and there that attempt fails with an exception whose stack trace costs the UI
+     * thread about 200 ms, twice per message, before it falls back to a JS task: opening the
+     * sheet spent close to two seconds on it. Posting the task directly skips the failed
+     * attempt. Every message of these channels goes this way, so they stay in the order sent.
+     */
+    private func sendToAttachOverlay(name: String, payload: String): Unit {
+        callArkOnJSTask(name, payload, { _ => () })
+    }
+
     private func pushAttachGrid(visible: Bool): Unit {
         let show = visible && this.attachTab == "gallery"
-        let payload = "{\"visible\":${show},\"x\":${Int64(this.attachGridXPx)}," +
+        // open: the sheet itself is open, whichever tab it is on. The shell keeps the pending
+        // pick request (requestAttachPick) for as long as this is true; visible only says
+        // whether the photo grid is drawn.
+        let payload = "{\"open\":${this.showAttachmentPanel},\"visible\":${show},\"x\":${Int64(this.attachGridXPx)}," +
             "\"y\":${Int64(this.attachGridYPx)},\"w\":${Int64(this.attachGridWPx)}," +
             "\"h\":${Int64(this.attachGridHPx)}}"
-        callArk("attachGrid.update", payload)
+        this.sendToAttachOverlay("attachGrid.update", payload)
     }
 
     private func onAttachGridGeometry(x: Float64, y: Float64, w: Float64, h: Float64): Unit {
@@ -8537,7 +8554,9 @@ public class ChatRoomPage {
     }
 
     private func requestAttachPick(): Unit {
-        callArkAsync("attachGrid.pick", "{}", { res =>
+        // Same route as the channel's updates (see sendToAttachOverlay), so the request is
+        // registered before the update that shows the grid.
+        callArkOnJSTask("attachGrid.pick", "{}", { res =>
             let ok = jsonBoolFieldPhoto(res, "ok")
             let status = jsonStringFieldPhoto(res, "status")
             if (!ok || status != "picked") {
