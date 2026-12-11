@@ -158,10 +158,6 @@ public:
         } else {
             audioOptions.echo_cancellation = true;
             audioOptions.noise_suppression = true;
-            // OHOS 质量修复（"声音小"）：iOS 靠平台 VPIO 强制 AGC，OHOS 的 OHAudio ADM
-            // 无平台 AGC → 采集电平低 → 对端听着小、低电平语音更易被 NS 当噪声削。
-            // 显式开 webrtc AGC 补上（对齐 iOS 强制 AGC 的效果）。
-            audioOptions.auto_gain_control = true;
         }
 
         const auto contentId = std::to_string(_ssrc);

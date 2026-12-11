@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <memory>
 #include <mutex>
@@ -202,6 +203,27 @@ class OHAudioDevice : public webrtc::AudioDeviceGeneric {
   int32_t StereoRecording(bool& enabled) const override {
     enabled = false;
     return 0;
+  }
+
+  // ---- platform audio processing -------------------------------------------
+  // A SOURCE_TYPE_VOICE_COMMUNICATION capturer does not deliver the raw microphone. In the call
+  // scene the system runs its own "3A" chain on it (echo cancellation, noise suppression, gain
+  // control), tuned for the output device in use (handset, hands-free, headset).
+  //
+  // Gain control must not run a second time on top of that. WebRTC's software AGC, in the mode
+  // this build selects (it is neither WEBRTC_IOS nor WEBRTC_ANDROID, so it gets the desktop
+  // adaptive mode), adds 2 to 12 dB after the system chain and moves towards 12 dB whenever the
+  // captured signal is quiet. That cancels whatever level the system chain decided on, and it
+  // is extra uplink gain in exactly the case where there should be less: sound that reaches the
+  // microphone from the peer's loudspeaker when both phones are in one room.
+  //
+  // Reporting the platform AGC makes WebRTC leave its own off (WebRtcVoiceEngine::ApplyOptions),
+  // the arrangement it uses on iOS and on Android devices with a hardware AGC. Echo cancellation
+  // and noise suppression are not reported here; their software stages stay as they were.
+  bool BuiltInAGCIsAvailable() const override { return true; }
+  int32_t EnableBuiltInAGC(bool enable) override {
+    // Part of the capture source; there is no switch for it.
+    return enable ? 0 : -1;
   }
 
   // ---- delay (rough constants; feeds webrtc AEC via SetVQEData) ------------
@@ -433,6 +455,37 @@ static void note_callback_gap(const char* which, int32_t length, int64_t& last_m
   }
 }
 
+// Diagnostic: level of what the system hands us, before any WebRTC processing. With the
+// software AGC off this is the level the peer gets, so it shows whether the platform chain
+// alone delivers a usable uplink (speech at arm's length should peak well above -30 dBFS).
+static void note_capture_level(const uint8_t* pcm, int32_t length) {
+  static int32_t peak = 0;
+  static double sum_sq = 0.0;
+  static int64_t samples = 0;
+  static int64_t window_start = 0;
+  const int16_t* s16 = reinterpret_cast<const int16_t*>(pcm);
+  const int32_t n = length / kBytesPerSample;
+  for (int32_t i = 0; i < n; ++i) {
+    const int32_t v = s16[i];
+    const int32_t a = v < 0 ? -v : v;
+    if (a > peak) peak = a;
+    sum_sq += static_cast<double>(v) * v;
+  }
+  samples += n;
+  const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                          std::chrono::steady_clock::now().time_since_epoch()).count();
+  if (window_start == 0) window_start = now;
+  if (now - window_start >= 10000 && samples > 0) {
+    const double peak_db = peak > 0 ? 20.0 * std::log10(peak / 32768.0) : -96.0;
+    const double rms = std::sqrt(sum_sq / static_cast<double>(samples));
+    const double rms_db = rms > 0.0 ? 20.0 * std::log10(rms / 32768.0) : -96.0;
+    OH_LOG_Print(LOG_APP, LOG_INFO, 0, "tgcalls_ohos",
+                 "[adm] capture level/10s: peak=%{public}.1f dBFS rms=%{public}.1f dBFS",
+                 peak_db, rms_db);
+    peak = 0; sum_sq = 0.0; samples = 0; window_start = now;
+  }
+}
+
 int32_t OHAudioDevice::OnRenderWrite(void* buffer, int32_t length) {
   uint8_t* dst = static_cast<uint8_t*>(buffer);
   int32_t remaining = length;
@@ -568,6 +621,7 @@ int32_t OHAudioDevice::OnCapturerRead(void* buffer, int32_t length) {
   {
     static int64_t last = 0, max_gap = 0, calls = 0, bytes = 0, win = 0;
     note_callback_gap("capture", length, last, max_gap, calls, bytes, win);
+    note_capture_level(src, length);
   }
   if (!recording_ || audio_buffer_ == nullptr) {
     return 0;
