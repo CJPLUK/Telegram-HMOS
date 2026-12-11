@@ -14,6 +14,7 @@ import ohos_app_cangjie_entry.utils.*
 import ohos_app_cangjie_entry.core.services.getTelegramCore_AccountManagerService
 import ohos_app_cangjie_entry.app.signalAccountSwitched
 import ohos_app_cangjie_entry.router.*
+import ohos_app_cangjie_entry.core.storage.getAuthStorage
 import ohos_app_cangjie_entry.interop.subscribe
 import std.convert.*
 import std.time.*
@@ -163,6 +164,40 @@ public class PhoneInputPage {
     // 该 .ets 文件，interop.cj 不在 target_files 内，故不新增共享常量，两侧各自持有同一
     // 字面量，交叉引用见双方注释。
     private let phoneInputShownEvent: String = "auth.phoneInputPage.shown"
+
+    private var backHandlerGeneration: Int64 = 0
+
+    /**
+     * System back (PhoneInputPage.ets onBackPressed). An open dialog closes first. Add Account and
+     * Change Number are pushed on top of the app, so back cancels them like their Cancel button.
+     * On first login this page replaced the intro, so going back means showing the intro again;
+     * onboardingStarted is cleared with it, otherwise the next launch would skip the intro and
+     * resume here. While a code request is in flight the gesture is taken and ignored: the request
+     * cannot be cancelled and its reply navigates on its own.
+     */
+    private func handleSystemBack(): Bool {
+        if (this.showConfirmDialog) {
+            this.dismissConfirmDialog()
+            return true
+        }
+        if (this.showDuplicateAccountDialog) {
+            this.showDuplicateAccountDialog = false
+            return true
+        }
+        if (this.isLoading) { return true }
+        if (this.addAccountContext.size > 0) {
+            this.cancelAddAccountFlow()
+            return true
+        }
+        if (this.changeNumberMode) {
+            routerPop()
+            return true
+        }
+        Hilog.info(0, "CjTelegram", "[PhoneInputPage] back on first login → intro")
+        getAuthStorage().setOnboardingStarted(false)
+        routerReplace("SplashPage", "{}")
+        return true
+    }
 
     // 混合迁移：首次渲染时经 takePending 解析 addAccount 上下文参数
     // 参数格式: "addaccount:<newSlot>:<origSlot>" (添加账号路径)
@@ -466,7 +501,9 @@ public class PhoneInputPage {
             .onAppear({ =>
                 this.ensureLoaded()
                 this.activateInput()
+                this.backHandlerGeneration = registerPageBackHandler("PhoneInputPage", { => this.handleSystemBack() })
             })
+            .onDisAppear({ => unregisterPageBackHandler("PhoneInputPage", this.backHandlerGeneration) })
 
             // 对齐 iOS proceedNode：Continue 不参与中央内容的排版，
             // 始终独立贴在当前可用区域底部（键盘出现时即键盘上方）。

@@ -1,5 +1,6 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
 import { CustomTransition } from '../router/CustomTransition';
+import { leaveAppOnBack } from '../router/PageBack';
 
 // route_map buildFunction for "SplashPage": 薄 ArkTS NavDestination 壳，内嵌仓颉引导/登录入口页。
 @Builder
@@ -36,6 +37,12 @@ struct SplashPageShell {
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]);
     }
     .hideTitleBar(true)
+    // The intro is always the only page on the stack: back leaves the app rather than popping
+    // it, which would leave an empty Navigation (a blank screen).
+    .onBackPressed((): boolean => {
+      leaveAppOnBack(getContext(this));
+      return true;
+    })
     .translate({ x: `${this.ctTransX}%`, y: `${this.ctTransY}%` })
     .onReady((ctx: NavDestinationContext) => {
       this.ctNavId = ctx.navDestinationId ?? '';

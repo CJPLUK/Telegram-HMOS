@@ -1,6 +1,7 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
 import { dispatchEvent } from 'libohos_app_cangjie_entry.so';
 import { CustomTransition } from '../router/CustomTransition';
+import { cangjieHandlesBack, leaveAppOnBack } from '../router/PageBack';
 import { KeyboardAvoidMode } from '@kit.ArkUI';
 
 // route_map buildFunction for "PhoneInputPage": 薄 ArkTS NavDestination 壳，内嵌仓颉页。
@@ -51,23 +52,20 @@ struct PhoneInputPageShell {
       .height('100%')
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]);
     }
-    // QA #3-residual: PhoneInputPage 只经 replace() 到达（Splash→PhoneInputPage 是认证根，
-    // 不是 push 进来的），iOS 首次登录手机号输入页没有"返回到 Splash"的返回按钮
-    // （对照 AuthorizationSequencePhoneEntryController 作为 sequence 起始 controller 无返回项）。
-    // 隐藏原生标题栏/返回按钮，与 CountrySelectionPage/AppRoot 同为 replace-only 根页的写法一致；
-    // 从 PhoneInputPage routerPush 出去的 CodeInputPage 是独立 NavDestination，不受此设置影响，
-    // 仍保留系统默认返回（push 进去的页面 hideTitleBar 各自独立配置）。
+    // The phone entry screen draws its own chrome, so the native title bar stays hidden.
     .hideTitleBar(true)
-    // QA #3-residual（真机 hilog 实测追加根因）：即使隐藏了标题栏/返回按钮，ArkUI
-    // 系统返回键/手势仍会被 NavDestination 默认消费并执行 pop —— hilog 证据：
-    // "OnBackPressed called" → "navDestination consume back button event: PhoneInputPage"
-    // → "sync with js stack ... newStackSize: 0" → 栈清空后 Navigation 渲染一片空白。
-    // AppRouter.replace() 里的 clear()+pushPathByName() 已经解决了"栈里残留幻影条目"
-    // 这一半问题，但 PhoneInputPage 作为 replace-only 认证根，系统返回键本身就不应该
-    // 有事可做（iOS 对应 controller 是 sequence 起点，物理返回键在此本就无动作）。
-    // onBackPressed 返回 true = "本页已处理，不要继续默认 pop"，从根上吞掉这次返回，
-    // 不依赖"栈里还有没有可弹条目"这个易碎的前提。
+    // System back used to be swallowed here outright (iOS has no back on this screen), which left
+    // the edge swipe with no effect at all and failed AppGallery's compatibility review. The
+    // Cangjie page now decides (PhoneInputPage.cj handleSystemBack): it closes an open dialog,
+    // cancels Add Account / Change Number and pops, or on first login goes back to the intro it
+    // was opened from. This page can also be the only one on the stack, and popping that leaves
+    // an empty Navigation (hilog: "navDestination consume back button event: PhoneInputPage" →
+    // "newStackSize: 0" → blank screen), so if the Cangjie side did not take the gesture the app
+    // goes to the background instead of the page being popped.
     .onBackPressed((): boolean => {
+      if (!cangjieHandlesBack('PhoneInputPage')) {
+        leaveAppOnBack(getContext(this));
+      }
       return true;
     })
     // M4 返修 round2：上一轮用 Cangjie 侧 `onPageShow()`（@HybridComponentEntry 覆写点）
