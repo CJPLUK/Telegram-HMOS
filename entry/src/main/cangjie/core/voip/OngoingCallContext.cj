@@ -98,6 +98,13 @@ public class OngoingCallContext {
         // 构建配置
         let config = buildConfig()
 
+        // The session is where the call's speaker and mute choices live. They can be made before
+        // there is an engine (the video screen defaults to the loudspeaker, the user may tap
+        // either button while the call is still ringing), and the native output device is a
+        // process-wide value that would otherwise still hold whatever the previous call left.
+        // Set the route before the engine opens its playout stream so it starts on that device.
+        this._bridge.setSpeaker(this._session.isSpeaker)
+
         // 创建实例
         let success = this._bridge.create(
             config,
@@ -151,7 +158,12 @@ public class OngoingCallContext {
             return false
         }
 
-        Hilog.info(0, "CjTelegram", "[OngoingCallContext] VoIP engine started successfully")
+        // A new engine starts unmuted; carry over a mute the user chose before it existed.
+        if (this._session.isMuted) {
+            this._bridge.setMuted(true)
+        }
+
+        Hilog.info(0, "CjTelegram", "[OngoingCallContext] VoIP engine started successfully speaker=${this._session.isSpeaker} muted=${this._session.isMuted}")
         return true
     }
 

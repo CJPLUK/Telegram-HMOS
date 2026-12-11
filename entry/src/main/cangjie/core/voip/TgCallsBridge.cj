@@ -702,8 +702,14 @@ public class TgCallsBridge {
 
     /**
      * 切换扬声器/听筒
+     *
+     * The output device is one setting for the whole process, not a property of an engine
+     * instance, so this may be called before create(): the playout stream then opens on the
+     * chosen device. Hence the library check here instead of the _isActive check the other
+     * setters use.
      */
     public func setSpeaker(speaker: Bool): Unit {
+        if (!TgCallsLib.ensureLoaded()) { return }
         unsafe {
             TgCallsLib.fn_set_speaker(speaker)
         }
