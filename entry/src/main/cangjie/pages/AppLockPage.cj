@@ -1412,11 +1412,15 @@ public class AppLockPage {
                     .fontColor(0x8E8E93)
                     .margin(right: 8)
                     .opacity(if (this.showAutoLockMenu) { 0.5 } else { 1.0 })
+                // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                // and size through ImageFit.Contain and the -2.5 vp side margins.
                 Image(@r(app.media.item_list_disclosure_arrow))
-                    .width(7)
+                    .width(12)
                     .height(12)
+                    .objectFit(ImageFit.Contain)
                     .fillColor(0x8E8E93)
                     .opacity(if (this.showAutoLockMenu) { 0.5 } else { 1.0 })
+                    .margin(left: -2.5, right: -2.5)
             }
             .width(100.percent)
             .height(52)

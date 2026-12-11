@@ -4127,12 +4127,15 @@ public class ChatListPage {
                                             .fontSize(13)
                                             .fontColor(0x8E8E93)
                                             .fontWeight(FontWeight.Medium)
+                                        // 10 vp box: AppGallery fails icons narrower than 8 vp. The 6 vp arrow keeps its place
+                                        // and size through ImageFit.Contain and the -2 vp side margins.
                                         Image(@r(app.media.item_list_disclosure_arrow))
-                                            .width(6)
+                                            .width(10)
                                             .height(10)
+                                            .objectFit(ImageFit.Contain)
                                             .fillColor(0x8E8E93)
                                             .rotate(angle: Float32(90.0))
-                                            .margin(left: 6)
+                                            .margin(left: 4, right: -2)
                                     }
                                     .alignItems(VerticalAlign.Center)
                                     .padding(top: 4, bottom: 4)

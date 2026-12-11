@@ -1247,10 +1247,13 @@ public class PrivacySettingsPage {
                                 // components/ItemListComponents.cj:721-724），改成同一矢量
                                 // 资源节点，形状逐字照抄该先例。取色读
                                 // this.presentation.secondaryTextColor（TC-0541 C2）。
+                                // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                                // and size through ImageFit.Contain and the -2.5 vp side margins.
                                 Image(@r(app.media.item_list_disclosure_arrow))
-                                    .width(7).height(12)
+                                    .width(12).height(12).objectFit(ImageFit.Contain)
                                     .fillColor(this.presentation.secondaryTextColor)
                                     .opacity(if (this.showTtlMenu) { 0.5 } else { 1.0 })
+                                    .margin(left: -2.5, right: -2.5)
                             }
                             .width(100.percent).height(44).padding(left: 16, right: 16)
                             .alignItems(VerticalAlign.Center)
