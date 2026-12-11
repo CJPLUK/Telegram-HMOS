@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.resource.__GenerateResource__
@@ -277,7 +278,7 @@ public class PremiumPage {
                         .fontSize(13).fontColor(0xFF0A84FF).width(100.percent)
                         .textAlign(TextAlign.Center).margin(top: 22, bottom: 104.0 + getSafeAreaBottom())
                 }.width(100.percent)
-                }.width(100.percent).height(100.percent).scrollBar(BarState.Off)
+                }.springEdges().width(100.percent).height(100.percent).scrollBar(BarState.Off)
 
                 Button { Text("×").fontSize(27).fontWeight(FontWeight.Medium).fontColor(0xFF222222) }
                     .width(44).height(44).borderRadius(22).backgroundColor(0xD9FFFFFF)

@@ -413,6 +413,7 @@ public class FeaturedStickersScreen {
                     "featured_${pack.id}_${if (this.detailCache.contains(pack.id)) { 1 } else { 0 }}_e${this.refreshEpoch}"
                 })
         }
+        .edgeEffect(EdgeEffect.Spring)
         .width(100.percent)
         .layoutWeight(1)
         .scrollBar(BarState.Off)

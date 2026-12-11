@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.{GridEdgeSpring, ScrollEdgeSpring}
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -351,6 +352,7 @@ public class GifPanel {
                     }
                     .padding(left: 12, right: 12)
                 }
+                .springEdgesWhenScrollable()
                 .width(100.percent)
                 .height(36)
                 .scrollable(ScrollDirection.Horizontal)
@@ -397,6 +399,7 @@ public class GifPanel {
                             "gif_${item.documentId}_${idx}"
                         })
                 }
+                .springEdgesWhenScrollable()
                 .cachedCount(1)
                 .columnsTemplate("1fr 1fr 1fr")
                 .columnsGap(1)

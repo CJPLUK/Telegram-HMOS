@@ -493,6 +493,7 @@ public class InstantPagePage {
                             }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 0))

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -986,6 +987,7 @@ public class QuickReactionBar {
                             })
                         }
                     }
+                    .springEdgesWhenScrollable()
                     .width(306)
                     .height(36)
                     .scrollable(ScrollDirection.Horizontal)
@@ -996,6 +998,7 @@ public class QuickReactionBar {
                         }
                         .width(306)
                     }
+                    .springEdgesWhenScrollable()
                     .width(306)
                     .height(190)
                 }

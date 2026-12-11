@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -936,6 +937,7 @@ public class AddContactPage {
                 .width(100.percent)
                 .padding(left: 16, right: 16, top: 16, bottom: 32)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .layoutWeight(1)
         }
@@ -1246,6 +1248,7 @@ public class AddContactPage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .layoutWeight(1)
             .scrollable(ScrollDirection.Vertical)

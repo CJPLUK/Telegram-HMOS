@@ -4,6 +4,7 @@
  */
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1042,6 +1043,7 @@ public class ChatQrCodeSharePage {
             }
             .padding(left: 12, right: 12)
         }
+        .springEdgesWhenScrollable()
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .width(100.percent)

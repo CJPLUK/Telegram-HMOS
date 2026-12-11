@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -2999,6 +3000,7 @@ public class ChatListPage {
                         }
                     }, keyGeneratorFunc: { peer: Chat, _idx: Int64 => "recent_${peer.peerType}_${peer.id}" })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
             }
@@ -3156,6 +3158,7 @@ public class ChatListPage {
                 }
                 .padding(left: 12, right: 12)
             }
+            .springEdgesWhenScrollable()
             .scrollable(ScrollDirection.Horizontal)
             .scrollBar(BarState.Off)
             .width(100.percent)
@@ -3574,6 +3577,7 @@ public class ChatListPage {
                     .padding(left: 8, right: 8)
                     .alignItems(VerticalAlign.Center)
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal)
                 .scrollBar(BarState.Off)
                 .width(100.percent)

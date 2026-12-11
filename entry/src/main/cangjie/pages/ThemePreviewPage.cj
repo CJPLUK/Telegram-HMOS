@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings,
     PresentationSnapshot, resolvePresentationSnapshot, themeIconColors, ThemeIconColors,
     THEME_KIND_DAY_CLASSIC}
@@ -587,6 +588,7 @@ public class ThemePreviewPage {
                 .width(100.percent)
                 .padding(top: 8, bottom: this.toolbarHeight() + 36.0)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .height(100.percent)
         }
@@ -713,6 +715,7 @@ public class ThemePreviewPage {
                 .width(100.percent)
                 .padding(bottom: this.toolbarHeight() + 8.0)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .layoutWeight(1)
         }

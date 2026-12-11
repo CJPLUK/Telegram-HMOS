@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -755,7 +756,7 @@ public class ProfileColorPage {
                                         .onClick({ _ => this.selectGiftTab(this.giftTabIdAt(index)) })
                                 })
                             }.padding(left: 16, right: 16)
-                        }.width(100.percent).height(40).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
+                        }.springEdgesWhenScrollable().width(100.percent).height(40).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
                         if (this.giftLoading) {
                             LoadingProgress().width(28).height(28).color(0x0A84FF).margin(top: 28, bottom: 28)
                         } else if (!this.giftNames.isEmpty()) {
@@ -782,7 +783,7 @@ public class ProfileColorPage {
                                             })
                                     })
                                 }
-                            }.width(100.percent).height(112).scrollable(ScrollDirection.Horizontal)
+                            }.springEdgesWhenScrollable().width(100.percent).height(112).scrollable(ScrollDirection.Horizontal)
                         } else if (this.selectedGiftId == 0) {
                             if (this.styleAnimReady) {
                                 Image(this.currentStyleAnimFrame())
@@ -808,7 +809,7 @@ public class ProfileColorPage {
                     }
                     Column { }.width(100.percent).height(60)
                 }.width(100.percent)
-            }.width(100.percent).height(100.percent).backgroundColor(0xF2F2F7)
+            }.springEdges().width(100.percent).height(100.percent).backgroundColor(0xF2F2F7)
             Button(if (this.saving) { "Applying..." } else { "Apply Style" })
                 .width(100.percent).height(52).borderRadius(26)
                 .backgroundColor(0x0A84FF).fontColor(0xFFFFFF).fontSize(18).fontWeight(FontWeight.Medium)

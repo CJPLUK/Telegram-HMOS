@@ -81,6 +81,7 @@ public class StickerSuggestionStrip {
                         }
                     )
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .listDirection(Axis.Horizontal)
                 // iOS GridNode 的 preloadSize 是 100pt，约 1.5 个 66pt 格子
                 .cachedCount(2)

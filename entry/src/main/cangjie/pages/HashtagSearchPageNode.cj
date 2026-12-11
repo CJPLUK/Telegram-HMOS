@@ -151,6 +151,7 @@ public class HashtagSearchPageNode {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 1, color: 0xE5E5EA, startMargin: 72, endMargin: 0))
             }

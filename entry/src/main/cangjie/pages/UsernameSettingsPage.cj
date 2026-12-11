@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -513,6 +514,7 @@ public class UsernameSettingsPage {
                     }
                     .width(100.percent)
                 }
+                .springEdges()
                 // diag-suite_settings_root-TC-0081-round4.md F-1：Scroll 的通用 align 默认
                 // Alignment.Center，短内容被垂直居中；同型先例 pages/ProxySettingsPage.cj 已批
                 // .align(Alignment.Top)，源侧 ItemListController 的 ListView 短内容永远顶对齐。

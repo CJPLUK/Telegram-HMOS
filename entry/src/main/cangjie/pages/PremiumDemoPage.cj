@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.{trOr, trSource}
@@ -504,6 +505,7 @@ public class PremiumDemoPage {
                     }
                     .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .height(120)
                 .scrollBar(BarState.Off)
             }

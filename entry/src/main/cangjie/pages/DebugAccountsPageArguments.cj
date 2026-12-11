@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
@@ -213,6 +214,7 @@ public class DebugAccountsPageArguments {
                         .onClick({ _ => this.onTapLoginAnother() })
                     }
                 }
+                .springEdges()
                 .layoutWeight(1)
                 .backgroundColor(0xF2F2F7)
             }

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -221,6 +222,7 @@ public class EditProfilePage {
                     }
                     .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .constraintSize(maxHeight: 420)
                 .backgroundColor(0xFFFFFF)
                 .borderRadius(12)
@@ -829,6 +831,7 @@ public class EditProfilePage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .height(100.percent)
             .backgroundColor(0xF2F2F7)
@@ -1283,6 +1286,7 @@ public class EditProfilePage {
                 }
                 .width(100.percent)
             }
+            .springEdges()
             .layoutWeight(1)
             .backgroundColor(0xF2F2F7)
         }

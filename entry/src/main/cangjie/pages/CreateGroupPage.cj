@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -273,6 +274,7 @@ public class CreateGroupPage {
                     })
                 }.padding(left: 8, right: 8)
             }
+            .springEdgesWhenScrollable()
             .scrollable(ScrollDirection.Horizontal)
             .scrollBar(BarState.Off)
             .width(100.percent)
@@ -323,6 +325,7 @@ public class CreateGroupPage {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 0.5, color: 0xD9D9D9, startMargin: 76, endMargin: 0))
@@ -411,6 +414,7 @@ public class CreateGroupPage {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 0.5, color: 0xD9D9D9, startMargin: 70, endMargin: 0))

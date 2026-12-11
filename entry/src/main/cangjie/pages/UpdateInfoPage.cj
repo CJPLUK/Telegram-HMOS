@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -267,6 +268,7 @@ public class UpdateInfoPage {
                     }
                     .width(100.percent)
                 }
+                .springEdges()
                 .layoutWeight(1)
                 .scrollBar(BarState.Off)
             } else {

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -589,6 +590,7 @@ public class TwoFactorAuthPage {
                         }
                     }
                 }
+                .springEdgesWhenScrollable()
                 // diag round3 §6.1-b (S4-1): Scroll 未覆盖 SDK 默认 Alignment.Center，
                 // 内容短于视口时垂直居中；源侧 ItemListController 表视图恒顶部对齐，显式
                 // 覆盖为 Alignment.Top 还原（common.cj.d:13183 默认值声明）。
@@ -1675,6 +1677,7 @@ public class TwoFactorAuthPage {
                 .alignItems(HorizontalAlign.Center)
                 .transition(this.wizardContentTransition())
             }
+            .springEdgesWhenScrollable()
             .align(Alignment.Top)
             .layoutWeight(1)
         }

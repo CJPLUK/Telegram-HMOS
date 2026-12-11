@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos_app_cangjie_entry.app.{getSafeAreaTop, getSafeAreaBottom}
@@ -658,6 +659,7 @@ public class ThemeAccentColorPickerPage {
                     }
                     .padding(left: 6, right: 6)
                 }
+                .springEdgesWhenScrollable()
                 .width(100.percent)
                 .height(116)
                 .scrollable(ScrollDirection.Horizontal)

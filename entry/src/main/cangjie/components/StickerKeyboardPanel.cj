@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1502,6 +1503,7 @@ public class StickerKeyboardPanel {
                                 })
                         }
                     }
+                    .springEdgesWhenScrollable()
                     .scrollable(ScrollDirection.Horizontal)
                     .width(142)
                 }
@@ -1633,6 +1635,7 @@ public class StickerKeyboardPanel {
                             "nav_${pack.id}"
                         })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .listDirection(Axis.Horizontal)
                 .scrollBar(BarState.Off)
                 .cachedCount(4)
@@ -1836,6 +1839,7 @@ public class StickerKeyboardPanel {
                     },
                     keyGenerator: { row: KeyboardRow, _index: Int64 => row.key })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .layoutWeight(1)
             .width(100.percent)
             .cachedCount(2)
@@ -1996,6 +2000,7 @@ public class StickerKeyboardPanel {
                         "emb_${cell.item.documentId}_${index}"
                     })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .listDirection(Axis.Horizontal)
             .cachedCount(2)
             .scrollBar(BarState.Off)
@@ -2049,6 +2054,7 @@ public class StickerKeyboardPanel {
                         }
                         .padding(left: 8, right: 8)
                     }
+                    .springEdgesWhenScrollable()
                     .scrollable(ScrollDirection.Horizontal)
                     .height(48)
                 }
@@ -2068,6 +2074,7 @@ public class StickerKeyboardPanel {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .layoutWeight(1)
         .scrollable(ScrollDirection.Vertical)
     }
@@ -2124,6 +2131,7 @@ public class StickerKeyboardPanel {
                     }
                     .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .layoutWeight(1)
                 .scrollable(ScrollDirection.Vertical)
             }

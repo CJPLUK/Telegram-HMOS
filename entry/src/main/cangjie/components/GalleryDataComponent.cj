@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.GridEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.arkui.state_management.*
@@ -168,6 +169,7 @@ public class GalleryDataComponent {
                         }
                     )
                 }
+                .springEdgesWhenScrollable()
                 .columnsTemplate("1fr 1fr 1fr")
                 .columnsGap(2)
                 .rowsGap(2)

@@ -1046,6 +1046,7 @@ public class TwoFactorCreatePasswordPage {
                 .margin(top: this.contentTopOffset)
                 .onAreaChange({ _: Area, newArea: Area => this.updateContentBlockHeight(newArea) })
             }
+            .springEdges()
             .align(Alignment.Top)
             .width(100.percent)
             .height(100.percent)

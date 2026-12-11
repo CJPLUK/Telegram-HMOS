@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1903,6 +1904,7 @@ public class ChatThemesPage {
                 }
                 .padding(bottom: 32)
             }
+            .springEdgesWhenScrollable()
             .layoutWeight(1)
             .backgroundColor(this.chromeGrouped())
         }

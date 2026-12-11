@@ -347,7 +347,7 @@ public class ChatFolderPeerSelectionPage {
                         ListItem { this.chatRow(chat) }.onClick({ _ => this.togglePeer(chat) })
                     }
                 }, keyGenerator: { chat: Chat, _: Int64 => "${chat.peerType}-${chat.id}-${this.peerSelected(chat)}-${this.selectionRevision}" })
-            }.width(100.percent).layoutWeight(1).divider(ListDividerOptions(strokeWidth: 1, color: this.presentation.dividerColor, startMargin: 76, endMargin: 0))
+            }.edgeEffect(EdgeEffect.Spring).width(100.percent).layoutWeight(1).divider(ListDividerOptions(strokeWidth: 1, color: this.presentation.dividerColor, startMargin: 76, endMargin: 0))
         }.width(100.percent).height(100.percent).backgroundColor(this.presentation.backgroundColor)
             .padding(bottom: getSafeAreaBottom()).onAppear({ => this.load() })
     }

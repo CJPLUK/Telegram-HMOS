@@ -18,6 +18,7 @@ package ohos_app_cangjie_entry.pages
  * 线程：网络调用一律 spawn{}，@State 回写 launch{}（S-001）。
  */
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
@@ -587,6 +588,7 @@ public class ChatFolderEditPage {
                     Row {}.width(100.percent).height(40)
                 }
             }
+            .edgeEffect(EdgeEffect.Spring)
             .width(100.percent)
             .layoutWeight(1)
             .divider(ListDividerOptions(strokeWidth: 0.5, color: 0xE5E5EA, startMargin: 16, endMargin: 0))
@@ -713,6 +715,7 @@ public class ChatFolderEditPage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .layoutWeight(1)
         }

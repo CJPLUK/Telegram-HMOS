@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.{GridEdgeSpring, ScrollEdgeSpring}
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1023,6 +1024,7 @@ public class SettingsPage {
                     .aspectRatio(1.0)
                 })
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .height(430)
             .columnsTemplate("1fr 1fr 1fr")
@@ -2778,6 +2780,7 @@ public class SettingsPage {
                     // 不是本次改动引入的新语义）。
                     .padding(bottom: this.externalKeyboardInset)
                 }
+                .springEdgesWhenScrollable()
                 .width(100.percent)
                 .height(100.percent)
                 .backgroundColor(this.presentation.cardColor)

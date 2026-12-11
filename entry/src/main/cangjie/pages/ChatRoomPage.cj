@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1929,6 +1930,7 @@ public class ChatRoomPage {
             .width(100.percent)
             .padding(left: 6, right: 6, top: 6, bottom: 6)
         }
+        .springEdgesWhenScrollable()
         .width(100.percent)
         .constraintSize(minHeight: if (this.botKeyboardResize) { 0.0 } else { 216.0 }, maxHeight: 300.0)
         .align(Alignment.Top)
@@ -4617,6 +4619,7 @@ public class ChatRoomPage {
                                 entry.toString()
                             })
                         }
+                        .edgeEffect(EdgeEffect.Spring)
                         .width(100.percent)
                         // 主轴不定高：内容不足一屏时 List 按内容高度收缩，由外层 Stack(alignContent: Bottom)
                         // 贴到输入面板上方；满屏后以父容器为上限滚动。对位 iOS ChatHistoryListNode 倒置
@@ -5003,6 +5006,7 @@ public class ChatRoomPage {
                                                 }
                                             )
                                         }
+                                        .edgeEffect(EdgeEffect.Spring)
                                         .listDirection(Axis.Horizontal)
                                         .height(104)
                                         .width(100.percent)
@@ -5055,6 +5059,7 @@ public class ChatRoomPage {
                                                 }
                                             )
                                         }
+                                        .edgeEffect(EdgeEffect.Spring)
                                         .width(100.percent)
                                         .height(200)
                                         .scrollBar(BarState.Off)
@@ -5120,6 +5125,7 @@ public class ChatRoomPage {
                                         }
                                     )
                                 }
+                                .edgeEffect(EdgeEffect.Spring)
                                 .width(100.percent)
                                 .height(180)
                                 .backgroundColor(this.presentation.cardColor)
@@ -5933,6 +5939,7 @@ public class ChatRoomPage {
                                     }
                                 })
                             }
+                            .edgeEffect(EdgeEffect.Spring)
                             .layoutWeight(1)
                         }
                     }
@@ -6442,6 +6449,7 @@ public class ChatRoomPage {
                                 }
                             }, keyGenerator: { msg: Message, _idx: Int64 => "thread_${msg.id}" })
                         }
+                        .edgeEffect(EdgeEffect.Spring)
                         .width(100.percent)
                         .layoutWeight(1)
                     }
@@ -6514,6 +6522,7 @@ public class ChatRoomPage {
                                     }
                                 }, keyGenerator: { msg: Message, _idx: Int64 => "sched_${msg.id}_${msg.rawTimestamp}" })
                             }
+                            .edgeEffect(EdgeEffect.Spring)
                             .width(100.percent)
                             .layoutWeight(1)
                         }
@@ -6654,6 +6663,7 @@ public class ChatRoomPage {
                                 }
                             })
                         }
+                        .edgeEffect(EdgeEffect.Spring)
                         .layoutWeight(1)
                         .divider(ListDividerOptions(strokeWidth: 1, color: 0xE5E5EA, startMargin: 72, endMargin: 0))
                     }
@@ -7212,6 +7222,7 @@ public class ChatRoomPage {
                     }
                     .alignItems(VerticalAlign.Center)
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal)
                 .scrollBar(BarState.Off)
                 .layoutWeight(1)
@@ -10486,6 +10497,7 @@ public class ChatRoomPage {
                     }
                     .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .width(100.percent)
                 .height(240)
                 .scrollBar(BarState.Auto)
@@ -10589,6 +10601,7 @@ public class ChatRoomPage {
                     }
                     .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .width(100.percent)
                 .height(240)
                 .scrollBar(BarState.Auto)

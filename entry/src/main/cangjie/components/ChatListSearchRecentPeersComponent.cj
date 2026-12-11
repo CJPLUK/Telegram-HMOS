@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import std.collection.ArrayList
@@ -98,6 +99,7 @@ public class ChatListSearchRecentPeersComponent {
                 }
                 .padding(left: 16, right: 16, top: 8, bottom: 8)
             }
+            .springEdgesWhenScrollable()
             .scrollable(ScrollDirection.Horizontal)
             .width(100.percent)
             .height(86)

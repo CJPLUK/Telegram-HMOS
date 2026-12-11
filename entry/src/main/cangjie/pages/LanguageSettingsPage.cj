@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.resource.__GenerateResource__
@@ -397,7 +398,7 @@ public class LanguageSettingsPage {
                         }
                         .margin(left: 16, right: 16, bottom: 20).borderRadius(12).clip(true)
                     }.width(100.percent).justifyContent(FlexAlign.Start)
-                }.layoutWeight(1).scrollBar(BarState.Off)
+                }.springEdgesWhenScrollable().layoutWeight(1).scrollBar(BarState.Off)
             }
         }
         .width(100.percent).height(100.percent)

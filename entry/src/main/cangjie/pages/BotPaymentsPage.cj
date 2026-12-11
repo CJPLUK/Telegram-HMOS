@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -900,6 +901,7 @@ public class BotPaymentsPage {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .width(100.percent)
         .height(100.percent)
         .backgroundColor(0xF2F2F7)
@@ -1170,6 +1172,7 @@ public class BotPaymentsPage {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .width(100.percent)
         .height(100.percent)
         .backgroundColor(0xF2F2F7)
@@ -1274,6 +1277,7 @@ public class BotPaymentsPage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .flexGrow(1)
             .backgroundColor(0xF2F2F7)
@@ -1441,6 +1445,7 @@ public class BotPaymentsPage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .flexGrow(1)
             .backgroundColor(0xF2F2F7)
@@ -1559,6 +1564,7 @@ public class BotPaymentsPage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .flexGrow(1)
             .backgroundColor(0xF2F2F7)
@@ -1727,6 +1733,7 @@ public class BotPaymentsPage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .flexGrow(1)
             .backgroundColor(0xF2F2F7)

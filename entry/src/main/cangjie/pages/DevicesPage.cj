@@ -1463,6 +1463,7 @@ public class DevicesPage {
                             }
                         }
                     }
+                    .springEdges()
                     .layoutWeight(1)
                     .backgroundColor(this.presentation.backgroundColor)
                 }

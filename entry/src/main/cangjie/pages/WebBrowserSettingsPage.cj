@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1393,6 +1394,7 @@ public class WebBrowserSettingsPage {
                     .width(100.percent)
                     .padding(top: ITEM_LIST_NAVBAR_H)
                 }
+                .springEdgesWhenScrollable()
                 .width(100.percent)
                 .height(100.percent)
                 .align(Alignment.Top)

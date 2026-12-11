@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -910,7 +911,7 @@ public class MediaEditorScreen {
                     this.buildAdjustmentSlider("Vignette", this.vignetteValue, 9)
                 }
                 .padding(left: 28, right: 28)
-                }.height(180).scrollBar(BarState.Off)
+                }.springEdgesWhenScrollable().height(180).scrollBar(BarState.Off)
             } else if (this.adjustmentCategory == 1) {
                 this.buildTintControls()
             } else if (this.adjustmentCategory == 2) {

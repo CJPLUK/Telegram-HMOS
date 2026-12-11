@@ -227,6 +227,7 @@ public class ChatListDownloadsPane {
                 }, keyGenerator: { e: RecentDownloadEntry, _i: Int64 => "r_${e.peerId}_${e.messageId}_${e.documentId}" })
             }
         }
+        .edgeEffect(EdgeEffect.Spring)
         .width(100.percent)
         .height(100.percent)
         .divider(ListDividerOptions(strokeWidth: 0.5, color: Color(this.presentation.dividerColor), startMargin: 68, endMargin: 0))

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1501,6 +1502,7 @@ public class UserProfilePage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .height(100.percent)
             .backgroundColor(0xF2F2F7)
@@ -2527,6 +2529,7 @@ public class UserProfilePage {
                 .padding(left: 16, right: 16, top: 12, bottom: 40)
                 .alignItems(HorizontalAlign.Center)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .layoutWeight(1)
         }

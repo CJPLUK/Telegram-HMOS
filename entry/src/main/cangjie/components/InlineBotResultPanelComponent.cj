@@ -166,6 +166,7 @@ public class InlineBotResultPanelComponent {
                         }
                     )
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .listDirection(Axis.Horizontal)
                 .height(104)
                 .width(100.percent)
@@ -223,6 +224,7 @@ public class InlineBotResultPanelComponent {
                         }
                     )
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .height(200)
                 .scrollBar(BarState.Off)

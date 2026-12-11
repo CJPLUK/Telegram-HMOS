@@ -229,6 +229,7 @@ public class ComposePage {
                 }, keyGeneratorFunc: { c: ContactDisplayData, idx: Int64 => "${c.userId}_${idx}_${this.query}" })
                 ListItem { Row { }.height(24) }
             }
+            .edgeEffect(EdgeEffect.Spring)
             .width(100.percent)
             .layoutWeight(1)
             .backgroundColor(this.presentation.cardColor)

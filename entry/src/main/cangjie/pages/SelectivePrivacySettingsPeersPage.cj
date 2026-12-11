@@ -778,6 +778,7 @@ public class SelectivePrivacySettingsPeersPage {
                             "picker_${prefix}_${entry.peerId}"
                         })
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .layoutWeight(1)
                 }
             }
@@ -1010,6 +1011,7 @@ public class SelectivePrivacySettingsPeersPage {
                             Text(trSource("")).height(32)
                         }
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .width(100.percent).height(100.percent)
                     .backgroundColor(0xF2F2F7)
                     .onDidScroll({ _delta: Float64, _st: ScrollState =>

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
@@ -1376,6 +1377,7 @@ public class GraphPage {
                         })
                     }
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal)
                 .width(100.percent)
                 .height(36)
@@ -1458,6 +1460,7 @@ public class GraphPage {
                     }
                     .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Vertical)
                 .width(100.percent)
                 .layoutWeight(1)

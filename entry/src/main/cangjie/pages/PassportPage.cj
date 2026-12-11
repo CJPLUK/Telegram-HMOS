@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -448,6 +449,7 @@ public class PassportPage {
                     .width(100.percent)
                     .padding(left: 16, right: 16, top: 8, bottom: 8)
                 }
+                .springEdges()
                 .layoutWeight(1)
                 .scrollBar(BarState.Off)
             }
@@ -893,6 +895,7 @@ public class PassportSelfManagePage {
                     .width(100.percent)
                     .padding(left: 16, right: 16, top: 8, bottom: 8)
                 }
+                .springEdges()
                 .layoutWeight(1)
                 .scrollBar(BarState.Off)
             }
@@ -1202,6 +1205,7 @@ public class PassportDocumentDetailPage {
                     .width(100.percent)
                     .padding(16)
                 }
+                .springEdges()
                 .layoutWeight(1)
                 .scrollBar(BarState.Off)
             }

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings, PresentationSnapshot, currentPresentation}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -648,6 +649,7 @@ public class SaveIncomingMediaPage {
                     Row { }.height(32)
                 }
             }
+            .springEdges()
             // I-6：`Scroll` 的通用 `align` 默认 `Alignment.Center`
             // （wrapper `common/common_component.cj:642-662` 的 `alignInner` 取 `value ?? Alignment.Center`），
             // 内容短于视口时子节点被垂直居中，导航栏下留出大片空带（实测 ~880px）；

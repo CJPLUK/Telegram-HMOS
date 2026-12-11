@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1305,6 +1306,7 @@ public class SelectivePrivacySettingsPage {
                             "picker_${prefix}_${entry.peerId}"
                         })
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .layoutWeight(1)
                 }
             }
@@ -1641,6 +1643,7 @@ public class SelectivePrivacySettingsPage {
                         }
                     }
                 }
+                .springEdges()
                 .align(Alignment.Top)
                 .padding(top: ITEM_LIST_NAVBAR_H)
                 .width(100.percent).height(100.percent)

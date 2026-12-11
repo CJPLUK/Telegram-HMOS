@@ -598,7 +598,7 @@ public class ChatFolderEditorPage {
                     }.width(100.percent).padding(left: 16, right: 16)
                 }
                 ListItem { Text(if (this.inviteLinks.isEmpty()) { "Share access to some of this folder's groups and channels with others." } else { "Create more links to set up different access levels for different people." }).fontSize(13).fontColor(this.presentation.secondaryTextColor).padding(left: 16, right: 16, top: 8, bottom: 28) }
-            }.width(100.percent).layoutWeight(1).backgroundColor(itemListPageBackgroundColor())
+            }.edgeEffect(EdgeEffect.Spring).width(100.percent).layoutWeight(1).backgroundColor(itemListPageBackgroundColor())
         }.width(100.percent).height(100.percent).backgroundColor(this.presentation.backgroundColor)
             .padding(bottom: getSafeAreaBottom())
             .onVisibleAreaChange([0.0, 1.0], { visible: Bool, ratio: Float64 =>

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -254,7 +255,7 @@ public class DeleteAccountOptionsScreen {
                         Text(this.errorText).fontSize(14).fontColor(0xFF3B30).margin(left: 32, right: 24, bottom: 16)
                     }
                 }.width(100.percent)
-            }.layoutWeight(1)
+            }.springEdges().layoutWeight(1)
         }.width(100.percent).height(100.percent).backgroundColor(0xF2F2F7)
         .padding(top: getSafeAreaTop(), bottom: getSafeAreaBottom())
     }

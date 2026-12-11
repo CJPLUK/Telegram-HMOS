@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1972,6 +1973,7 @@ public class EmojiPicker {
                         }
                     })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .layoutWeight(1)
             .width(100.percent)
             // iOS 给内容区留 containerInsets.bottom（EmojiPagerContentComponent.swift:971）。
@@ -2076,6 +2078,7 @@ public class EmojiPicker {
             }
             .padding(left: 2, right: 2)
         }
+        .springEdgesWhenScrollable()
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .height(48)
@@ -2115,6 +2118,7 @@ public class EmojiPicker {
                             })
                     }
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal)
                 .scrollBar(BarState.Off)
                 .width(this.searchCategoryStripWidth())
@@ -2185,6 +2189,7 @@ public class EmojiPicker {
                         })
                 }
             }
+            .springEdgesWhenScrollable()
             .scrollable(ScrollDirection.Horizontal)
             .scrollBar(BarState.Off)
             .width(this.activeSearchCategoryWidth())
@@ -2459,6 +2464,7 @@ public class EmojiPicker {
                         "emb_${cell.item.documentId}_${index}"
                     })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .listDirection(Axis.Horizontal)
             .cachedCount(2)
             .scrollBar(BarState.Off)
@@ -2810,6 +2816,7 @@ public class EmojiPicker {
             }
             .padding(left: 8, right: 8)
         }
+        .springEdgesWhenScrollable()
         .height(40)
         .width(100.percent)
         .scrollable(ScrollDirection.Horizontal)

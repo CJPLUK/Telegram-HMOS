@@ -430,6 +430,7 @@ public class PermissionPage {
                 this.buildPhotoLibraryRow()
                 this.buildNotificationsRow()
             }
+            .edgeEffect(EdgeEffect.Spring)
             .width(100.percent)
             .layoutWeight(1)
             .backgroundColor(0xFFFFFF)

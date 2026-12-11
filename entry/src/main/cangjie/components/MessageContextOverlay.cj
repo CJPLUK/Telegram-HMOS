@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.resource.__GenerateResource__
@@ -490,6 +491,7 @@ public class MessageContextOverlay {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(210)
             .height(this.menuHeight())
             .position(x: if (this.isSent) { this.screenWidth - 222.0 } else { 12.0 }, y: this.menuTop())

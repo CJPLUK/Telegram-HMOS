@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.{GridEdgeSpring, ScrollEdgeSpring}
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -248,6 +249,7 @@ public class GalleryPage {
                 }
             })
         }
+        .springEdgesWhenScrollable()
         .columnsTemplate("1fr 1fr 1fr")
         .rowsGap(2)
         .columnsGap(2)
@@ -437,6 +439,7 @@ public class GalleryPage {
             }
             .padding(left: 8, right: 8)
         }
+        .springEdgesWhenScrollable()
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .width(100.percent)
@@ -964,6 +967,7 @@ public class GalleryPage {
                         .padding(left: 16, right: 16, top: 8, bottom: 8)
                         .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Vertical)
                 .scrollBar(BarState.Auto)
                 .height(80)

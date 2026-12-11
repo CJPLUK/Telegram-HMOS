@@ -1299,6 +1299,7 @@ public class BrowserScreen {
                                     }
                             })
                         }
+                        .edgeEffect(EdgeEffect.Spring)
                         .width(100.percent)
                         .height(if (this.tabCount <= 4) { Float64(this.tabCount) * 52.0 } else { 208.0 })
                         .divider(ListDividerOptions(strokeWidth: 1, color: 0xE5E5EA))

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -645,6 +646,7 @@ public class StorageUsageExceptionsPage {
                         }
                     }, keyGeneratorFunc: { entry: Chat, _idx: Int64 => "candidate_${entry.id}" })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .layoutWeight(1)
             }
         }
@@ -701,6 +703,7 @@ public class StorageUsageExceptionsPage {
                 Column {}.height(40)
             }
         }
+        .springEdgesWhenScrollable()
         .layoutWeight(1)
         .backgroundColor(this.presentation.backgroundColor)
     }

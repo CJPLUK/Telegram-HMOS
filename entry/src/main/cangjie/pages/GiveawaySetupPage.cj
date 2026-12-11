@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -499,6 +500,7 @@ public class GiveawaySetupPage {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .width(100.percent)
         .flexGrow(1)
     }
@@ -580,6 +582,7 @@ public class GiveawaySetupPage {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .width(100.percent)
         .flexGrow(1)
     }

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -645,6 +646,7 @@ public class AppLockPage {
                         }
                     }
                 }
+                .springEdges()
                 .layoutWeight(1)
                 .backgroundColor(0xF2F2F7)
             }

@@ -296,6 +296,7 @@ public class WidgetItemsComponent {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .divider(ListDividerOptions(strokeWidth: 1, color: 0xE5E5EA, startMargin: 68, endMargin: 0))
                 .width(100.percent)
             }

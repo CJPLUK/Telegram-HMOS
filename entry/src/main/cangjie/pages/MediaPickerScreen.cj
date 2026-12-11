@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.GridEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -423,6 +424,7 @@ public class MediaPickerScreen {
                 }
             )
         }
+        .springEdgesWhenScrollable()
         .columnsTemplate("1fr 1fr 1fr")
         .columnsGap(2)
         .rowsGap(2)
@@ -503,6 +505,7 @@ public class MediaPickerScreen {
                 }
             )
         }
+        .edgeEffect(EdgeEffect.Spring)
         .listDirection(Axis.Horizontal)
         .height(88)
         .width(100.percent)

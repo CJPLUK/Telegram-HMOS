@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.GridEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -239,6 +240,7 @@ public class WidgetAvatarsGridComponent {
                 .padding(4)
             })
         }
+        .springEdgesWhenScrollable()
         .columnsTemplate("1fr 1fr")
         .rowsGap(8)
         .columnsGap(8)

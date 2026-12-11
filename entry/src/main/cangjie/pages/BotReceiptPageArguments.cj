@@ -207,6 +207,7 @@ public class BotReceiptPageArguments {
                             }
                         })
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .width(100.percent)
                     .divider(ListDividerOptions(strokeWidth: 1, color: 0xE5E5EA, startMargin: 16, endMargin: 0))
 

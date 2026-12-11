@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -746,6 +747,7 @@ public class EmojiStatusPickerPage {
                             })
                     }
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
                 .width(this.avatarSearchCategoryStripWidth())
             }
@@ -824,6 +826,7 @@ public class EmojiStatusPickerPage {
                 }
                 .padding(left: 5, right: 5)
             }
+            .springEdgesWhenScrollable()
             .scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
             .width(92.percent).height(52).backgroundColor(0xFFFFFFFF).borderRadius(26)
             .margin(bottom: 20)
@@ -858,6 +861,7 @@ public class EmojiStatusPickerPage {
                         })
                     }
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
                 .width(100.percent).height(44).padding(left: 10, right: 10)
 
@@ -920,6 +924,7 @@ public class EmojiStatusPickerPage {
                             "avatar_section_${section.id}"
                         })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent).layoutWeight(1).cachedCount(2).scrollBar(BarState.Off)
                 if (!this.avatarSearchInFlight &&
                     (!this.avatarSearchText.isEmpty() || this.selectedAvatarSearchCategoryId != 0) &&
@@ -1170,6 +1175,7 @@ public class EmojiStatusPickerPage {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .layoutWeight(1)
             .scrollBar(BarState.Off)
         }

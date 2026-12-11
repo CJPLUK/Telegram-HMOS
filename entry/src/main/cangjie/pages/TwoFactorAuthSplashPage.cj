@@ -166,6 +166,7 @@ public class TwoFactorAuthSplashPage {
                 .width(100.percent)
                 .alignItems(HorizontalAlign.Center)
             }
+            .springEdges()
             .align(Alignment.Top)
             .layoutWeight(1)
 
