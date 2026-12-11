@@ -159,6 +159,27 @@ public class ChangePhonePage {
         this.showConfirmDialog = true
     }
 
+    private var backHandlerGeneration: Int64 = 0
+
+    /**
+     * System back (ChangePhonePage.ets onBackPressed), the same steps as the page's own Back
+     * button: the confirmation dialog closes first, the code step goes back to the number step,
+     * and from the number step the shell pops the page (false = not handled here).
+     */
+    private func handleSystemBack(): Bool {
+        if (this.showConfirmDialog) {
+            this.dismissConfirmDialog()
+            return true
+        }
+        if (this.currentStep == 2) {
+            this.currentStep = 1
+            this.errorMessage = ""
+            this.verificationCode = ""
+            return true
+        }
+        return false
+    }
+
     // 关闭弹窗（对应 iOS Edit / dimTapped → cancelPressed，仅退出确认态，不清空已输入号码——
     // 案文 B4：Edit 返回后号码必须保留）
     private func dismissConfirmDialog(): Unit {
@@ -623,7 +644,9 @@ public class ChangePhonePage {
         .onAppear({ =>
             this.ensureLoaded()
             this.syncSelectedCountry()
+            this.backHandlerGeneration = registerPageBackHandler("ChangePhonePage", { => this.handleSystemBack() })
         })
+        .onDisAppear({ => unregisterPageBackHandler("ChangePhonePage", this.backHandlerGeneration) })
 
         // M5.6：号码确认弹窗覆盖层，只可能由 onPhoneEntrySubmit() 置 true
         if (this.showConfirmDialog) {
