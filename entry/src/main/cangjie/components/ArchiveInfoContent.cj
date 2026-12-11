@@ -92,11 +92,14 @@ public class ArchiveInfoContent {
                 .lineHeight(21)
                 .width(100.percent)
 
+                // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                // and size through ImageFit.Contain and the -2.5 vp side margins.
                 Image(@r(app.media.settings_ic_text_arrow_right))
-                    .width(7)
+                    .width(12)
                     .height(12)
+                    .objectFit(ImageFit.Contain)
                     .fillColor(0x317AFF)
-                    .margin(top: 4)
+                    .margin(left: -2.5, top: 4, right: -2.5)
             }
             .width(100.percent)
             .alignItems(HorizontalAlign.Center)

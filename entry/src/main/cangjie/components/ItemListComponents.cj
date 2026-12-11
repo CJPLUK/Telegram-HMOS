@@ -983,10 +983,14 @@ public class ItemListDisclosureRow {
                 }
 
                 if (this.showChevron) {
+                    // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                    // and size through ImageFit.Contain and the -2.5 vp side margins.
                     Image(@r(app.media.item_list_disclosure_arrow))
-                        .width(7)
+                        .width(12)
                         .height(12)
+                        .objectFit(ImageFit.Contain)
                         .fillColor(this.presentation.secondaryTextColor)
+                        .margin(left: -2.5, right: -2.5)
                 }
             }
             .width(100.percent)
@@ -1056,10 +1060,14 @@ public class ItemListDisclosureRow {
                     // diag-suite_settings_notifications-TC-0439-round2.md 修法 1：真实矢量资源
                     // 替代字符字形，尺寸/fillColor 对位既有先例 PhoneInputComponent.cj:310-313 /
                     // EditProfilePage.cj:546-547（同为 7x12，随主题 tint）。
+                    // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                    // and size through ImageFit.Contain and the -2.5 vp side margins.
                     Image(@r(app.media.item_list_disclosure_arrow))
-                        .width(7)
+                        .width(12)
                         .height(12)
+                        .objectFit(ImageFit.Contain)
                         .fillColor(this.presentation.disclosureArrowColor)
+                        .margin(left: -2.5, right: -2.5)
                 }
             }
             .width(100.percent)
@@ -1156,10 +1164,14 @@ public class ItemListDisclosureRow {
                     // diag-suite_settings_notifications-TC-0439-round2.md 修法 1：真实矢量资源
                     // 替代字符字形，尺寸/fillColor 对位既有先例 PhoneInputComponent.cj:310-313 /
                     // EditProfilePage.cj:546-547（同为 7x12，随主题 tint）。
+                    // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                    // and size through ImageFit.Contain and the -2.5 vp side margins.
                     Image(@r(app.media.item_list_disclosure_arrow))
-                        .width(7)
+                        .width(12)
                         .height(12)
+                        .objectFit(ImageFit.Contain)
                         .fillColor(this.presentation.disclosureArrowColor)
+                        .margin(left: -2.5, right: -2.5)
                 }
             }
             .width(100.percent)

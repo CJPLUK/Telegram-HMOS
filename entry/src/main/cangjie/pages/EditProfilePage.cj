@@ -701,8 +701,10 @@ public class EditProfilePage {
                                 .width(29).height(29).margin(right: 16)
                             Text(trSource("Number")).fontSize(17).fontColor(0x000000).layoutWeight(1)
                             Text(this.displayPhoneNumberFormatted()).fontSize(17).fontColor(0x8E8E93)
+                            // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                            // and size through ImageFit.Contain and the -2.5 vp side margins.
                             Image(@r(app.media.item_list_disclosure_arrow))
-                                .width(7).height(12).fillColor(0xBAB9BE).margin(left: 8)
+                                .width(12).height(12).objectFit(ImageFit.Contain).fillColor(0xBAB9BE).margin(left: 5.5, right: -2.5)
                         }
                         .width(100.percent).height(52).padding(left: 16, right: 12)
                         .alignItems(VerticalAlign.Center)
@@ -718,8 +720,10 @@ public class EditProfilePage {
                                 Text("@${this.username}")
                                     .fontSize(17).fontColor(0x8E8E93)
                             }
+                            // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                            // and size through ImageFit.Contain and the -2.5 vp side margins.
                             Image(@r(app.media.item_list_disclosure_arrow))
-                                .width(7).height(12).fillColor(0xBAB9BE).margin(left: 8)
+                                .width(12).height(12).objectFit(ImageFit.Contain).fillColor(0xBAB9BE).margin(left: 5.5, right: -2.5)
                         }
                         .width(100.percent).height(52).padding(left: 16, right: 12)
                         .alignItems(VerticalAlign.Center)
@@ -734,8 +738,10 @@ public class EditProfilePage {
                             if (this.hasProfileColorSet()) {
                                 Column { }.width(22).height(22).borderRadius(11).backgroundColor(this.profileColorHex(this.profileColorIndex.getOrThrow()))
                             }
+                            // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                            // and size through ImageFit.Contain and the -2.5 vp side margins.
                             Image(@r(app.media.item_list_disclosure_arrow))
-                                .width(7).height(12).fillColor(0xBAB9BE).margin(left: 8)
+                                .width(12).height(12).objectFit(ImageFit.Contain).fillColor(0xBAB9BE).margin(left: 5.5, right: -2.5)
                         }
                         .width(100.percent).height(52).padding(left: 16, right: 12)
                         .alignItems(VerticalAlign.Center)
@@ -748,8 +754,10 @@ public class EditProfilePage {
                                 Text(trSource("Channel")).fontSize(17).fontColor(0x000000).layoutWeight(1)
                                 Text(this.personalChannelLabel()).fontSize(17).fontColor(0x8E8E93)
                                     .maxLines(1).textOverflow(TextOverflow.Ellipsis).constraintSize(maxWidth: 180)
+                                // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                                // and size through ImageFit.Contain and the -2.5 vp side margins.
                                 Image(@r(app.media.item_list_disclosure_arrow))
-                                    .width(7).height(12).fillColor(0xBAB9BE).margin(left: 8)
+                                    .width(12).height(12).objectFit(ImageFit.Contain).fillColor(0xBAB9BE).margin(left: 5.5, right: -2.5)
                             }
                             .width(100.percent).height(52).padding(left: 16, right: 12)
                             .alignItems(VerticalAlign.Center)
@@ -761,8 +769,10 @@ public class EditProfilePage {
                                 .width(29).height(29).margin(right: 16)
                             Text(trSource("Chat Automation")).fontSize(17).fontColor(0x000000).layoutWeight(1)
                             Text(trSource("Off")).fontSize(17).fontColor(0x8E8E93)
+                            // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                            // and size through ImageFit.Contain and the -2.5 vp side margins.
                             Image(@r(app.media.item_list_disclosure_arrow))
-                                .width(7).height(12).fillColor(0xBAB9BE).margin(left: 8)
+                                .width(12).height(12).objectFit(ImageFit.Contain).fillColor(0xBAB9BE).margin(left: 5.5, right: -2.5)
                         }
                         .width(100.percent).height(52).padding(left: 16, right: 12)
                         .alignItems(VerticalAlign.Center)

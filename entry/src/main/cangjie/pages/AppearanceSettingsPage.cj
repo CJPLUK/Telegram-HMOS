@@ -1613,10 +1613,14 @@ public class AppearanceSettingsPage {
                                 // (components/ItemListComponents.cj:789/864): same resource, same
                                 // 7x12 size, same live-theme fillColor (this.presentation is already
                                 // read a few lines above in this same hand-rolled row).
+                                // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                                // and size through ImageFit.Contain and the -2.5 vp side margins.
                                 Image(@r(app.media.item_list_disclosure_arrow))
-                                    .width(7)
+                                    .width(12)
                                     .height(12)
+                                    .objectFit(ImageFit.Contain)
                                     .fillColor(this.presentation.disclosureArrowColor)
+                                    .margin(left: -2.5, right: -2.5)
                             }
                             .width(100.percent)
                             .height(44)

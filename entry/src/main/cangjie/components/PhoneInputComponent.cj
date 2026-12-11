@@ -309,10 +309,14 @@ public class PhoneInputComponent {
                     .layoutWeight(1)
                 // 资源保真修复（C1）：真实矢量图标（Item List/DisclosureArrow.imageset 转 SVG）
                 // 替代 Unicode 字形 "›"，染色对应源侧 theme.list.disclosureArrowColor
+                // 12 vp box: AppGallery fails icons narrower than 8 vp. The 7 vp arrow keeps its place
+                // and size through ImageFit.Contain and the -2.5 vp side margins.
                 Image(@r(app.media.item_list_disclosure_arrow))
-                    .width(7)
+                    .width(12)
                     .height(12)
+                    .objectFit(ImageFit.Contain)
                     .fillColor(0xC7C7CC)
+                    .margin(left: -2.5, right: -2.5)
             }
             .width(100.percent)
             .height(67)
