@@ -1915,20 +1915,35 @@ public class MessageBubble {
                                 })
                         }
 
-                        // 层 3: pin 背景（蓝色圆头 + 三角尖端）
+                        // 层 3: pin 背景。iOS avatarBackgroundImage（Chat/Message/LocationPin）在
+                        // 62×74 画布里的实际形状：白色 48 圆（圆心 31,30）+ 下尖到 y≈58 +
+                        // 白边蓝点（圆心 31,65）。62×74 是含阴影留白的画布，不是圆的直径。
                         Stack() {
                             Column {}
-                                .width(62)
-                                .height(62)
-                                .borderRadius(31)
-                                .backgroundColor(0xFF2196F3)
-                                .position(x: 0, y: 0)
+                                .width(48)
+                                .height(48)
+                                .borderRadius(24)
+                                .backgroundColor(0xFFFFFFFF)
+                                .shadow(radius: 4.0, color: 0x40000000, offsetX: 0.0, offsetY: 1.0)
+                                .position(x: 7, y: 6)
                             Column {}
-                                .width(14)
-                                .height(14)
-                                .backgroundColor(0xFF2196F3)
+                                .width(10)
+                                .height(10)
+                                .backgroundColor(0xFFFFFFFF)
                                 .rotate(angle: 45.0)
-                                .position(x: 24, y: 56)
+                                .position(x: 26, y: 46)
+                            Column {}
+                                .width(10)
+                                .height(10)
+                                .borderRadius(5)
+                                .backgroundColor(0xFFFFFFFF)
+                                .position(x: 26, y: 60)
+                            Column {}
+                                .width(6)
+                                .height(6)
+                                .borderRadius(3)
+                                .backgroundColor(0xFF0C80FE)
+                                .position(x: 28, y: 62)
                         }
                         .width(62)
                         .height(74)
@@ -1959,40 +1974,46 @@ public class MessageBubble {
                     }
                     .width(62)
                     .height(74)
-                    // iOS pinNode.frame.y = imageH*0.5 - 10 - pinH/2：居中后再上移 10
-                    .margin(bottom: 20)
+                    // 落点圆点（画布内 y=65，比画布中心低 28）对准地图中心＝消息坐标：
+                    // 居中 Stack 里 margin(bottom: 2n) 等于整体上移 n。
+                    // iOS 是 pin 上移 10 + 快照中心纬度偏 10pt，这里快照以坐标为中心，直接把落点对上。
+                    .margin(bottom: 56)
                 } else {
-                    // iOS LiveLocationPositionNode .location 模式：accent 色 62×74 大头针 + 44×44 图标圆
+                    // iOS ChatMessageLiveLocationPositionNode .location 模式（chatBubbleMapPinImage）。
+                    // 62×74 是含阴影留白的画布；LocationPinBackground 的实际形状是 accent 色
+                    // 48 圆（圆心 31,27）+ 下尖到 y≈55 + 6pt 落点圆点（圆心 31,60）。
+                    // 图标是白色图钉 LocationPinForeground（32×25），在 (9,14) 的 44×44 框里
+                    // 按内缩 4pt 等比放到 36×28 居中，venueIcon(background: false) 不画底圆。
                     Stack() {
                         Column {}
-                            .width(62)
-                            .height(62)
-                            .borderRadius(31)
+                            .width(48)
+                            .height(48)
+                            .borderRadius(24)
                             .backgroundColor(0xFF007AFF)
-                            .position(x: 0, y: 0)
+                            .shadow(radius: 4.0, color: 0x40000000, offsetX: 0.0, offsetY: 1.0)
+                            .position(x: 7, y: 3)
                         Column {}
-                            .width(14)
-                            .height(14)
+                            .width(10)
+                            .height(10)
                             .backgroundColor(0xFF007AFF)
                             .rotate(angle: 45.0)
-                            .position(x: 24, y: 56)
-                        Column {
-                            Image(@r(app.media.loc_ic_maprow))
-                                .width(24)
-                                .height(24)
-                                .fillColor(0xFF007AFF)
-                        }
-                        .width(44)
-                        .height(44)
-                        .borderRadius(22)
-                        .backgroundColor(0xFFFFFFFF)
-                        .justifyContent(FlexAlign.Center)
-                        .alignItems(HorizontalAlign.Center)
-                        .position(x: 9, y: 9)
+                            .position(x: 26, y: 43)
+                        Column {}
+                            .width(6)
+                            .height(6)
+                            .borderRadius(3)
+                            .backgroundColor(0xFF007AFF)
+                            .position(x: 28, y: 57)
+                        Image(@r(app.media.loc_ic_pushpin))
+                            .width(36)
+                            .height(28)
+                            .fillColor(0xFFFFFFFF)
+                            .position(x: 13, y: 22)
                     }
                     .width(62)
                     .height(74)
-                    .margin(bottom: 20)
+                    // 落点圆点（画布内 y=60，比画布中心低 23）对准地图中心＝消息坐标。
+                    .margin(bottom: 46)
                 }
 
             }
