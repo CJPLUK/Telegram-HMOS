@@ -4144,9 +4144,13 @@ public class ChatRoomPage {
                     // 头像按钮同样进资料页（expandAvatar: true）。搜索入口在资料页头部按钮。
                     Row {
                         Row {
-                            Text("‹")
-                                .fontSize(this.scaledFontSize(38))
-                                .fontColor(0x317AFF)
+                            // The chevron is the vector back arrow (nav_back_chevron, the iOS arrow cropped to its own
+                            // bounds so it centres exactly), not the "‹" character: a font glyph is placed by
+                            // its baseline, so centring the text box left the arrow about 3 vp below the button's centre.
+                            Image(@r(app.media.nav_back_chevron))
+                                .width(10.3)
+                                .height(18)
+                                .fillColor(0xFF317AFF)
                         }
                         .width(42)
                         .height(42)

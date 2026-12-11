@@ -2,6 +2,8 @@ package ohos_app_cangjie_entry.pages
 
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
+import ohos.resource.__GenerateResource__
+import ohos.resource.AppResource
 import std.collection.ArrayList
 import std.sync.*
 import ohos_app_cangjie_entry.app.{getSafeAreaTop, getSafeAreaBottom}
@@ -164,7 +166,10 @@ public class DoNotTranslateLanguagesPage {
     public func build() {
         Column {
             Row {
-                Button { Text("‹").fontSize(38).fontWeight(FontWeight.Regular).fontColor(0xFF000000) }
+                // The chevron is the vector back arrow (nav_back_chevron, the iOS arrow cropped to its own
+                // bounds so it centres exactly), not the "‹" character: a font glyph is placed by
+                // its baseline, so centring the text box left the arrow about 3 vp below the button's centre.
+                Button { Image(@r(app.media.nav_back_chevron)).width(11.4).height(20).fillColor(0xFF000000) }
                     .width(44).height(44).borderRadius(22).backgroundColor(0xFFFFFFFF)
                     .onClick({ _ => routerPop() })
                 Blank()
