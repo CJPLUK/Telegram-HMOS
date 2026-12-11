@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{
     PresentationSnapshot,
     currentPresentation,
@@ -342,6 +343,7 @@ public class PasskeysPage {
                 .width(100.percent)
                 .padding(top: 24, bottom: 24)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .layoutWeight(1)
             .scrollBar(BarState.Off)
@@ -451,6 +453,7 @@ public class PasskeysPage {
             .width(100.percent)
             .padding(left: 16, right: 16, top: 8, bottom: 32)
         }
+        .springEdgesWhenScrollable()
         .width(100.percent)
         // R12：同 buildIntro——layoutWeight(1) 而非 height(100.percent)，列表底部才落在 inset 之上。
         .layoutWeight(1)

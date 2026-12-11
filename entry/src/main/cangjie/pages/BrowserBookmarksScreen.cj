@@ -179,6 +179,7 @@ public class BrowserBookmarksScreen {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 1, color: 0xE5E5EA, startMargin: 16, endMargin: 0))

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1421,6 +1422,7 @@ public class ContactListPage {
                 .padding(left: 8, right: 8)
                 .alignItems(VerticalAlign.Center)
             }
+            .springEdgesWhenScrollable()
             .scrollable(ScrollDirection.Horizontal)
             .scrollBar(BarState.Off)
             .width(100.percent)
@@ -1920,6 +1922,7 @@ public class ContactListPage {
                                     }
                                     .padding(left: 12, right: 12, top: 4, bottom: 8)
                                 }
+                                .springEdgesWhenScrollable()
                                 .scrollable(ScrollDirection.Horizontal)
                                 .width(100.percent)
                                 .height(92)
@@ -2510,6 +2513,7 @@ public class ContactListPage {
                                 }
                                 .width(100.percent)
                             }
+                            .springEdgesWhenScrollable()
                             .width(100.percent)
                             .layoutWeight(1)
                             .scrollable(ScrollDirection.Vertical)

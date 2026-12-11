@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
@@ -286,6 +287,7 @@ public class InstantPageSettingsPage {
             .width(100.percent)
             .padding(left: 16, right: 16, top: 16, bottom: 32)
         }
+        .springEdges()
         .width(100.percent)
         .height(100.percent)
         .backgroundColor(0xF2F2F7)

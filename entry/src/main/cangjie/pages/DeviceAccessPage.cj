@@ -185,6 +185,7 @@ public class DeviceAccessPage {
                             .padding(left: 16, right: 16, top: 8, bottom: 8)
                     }
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .backgroundColor(0xF2F2F7)

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{
     PresentationSnapshot, PresentationStringsSnapshot,
     currentPresentation, currentPresentationStrings
@@ -1194,6 +1195,7 @@ public class StickersSettingsPage {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .layoutWeight(1)
         .backgroundColor(0xFFF2F2F7)
     }
@@ -1294,6 +1296,7 @@ public class StickersSettingsPage {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .layoutWeight(1)
         .backgroundColor(0xFFF2F2F7)
     }
@@ -1374,6 +1377,7 @@ public class StickersSettingsPage {
                     }
                     .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .layoutWeight(1)
             }
         }
@@ -1590,7 +1594,7 @@ public class StickersSettingsPage {
                 )
                 Column {}.height(if (this.editing) { 86 } else { 24 })
             }.width(100.percent)
-        }.width(100.percent).height(100.percent).scrollBar(BarState.Off)
+        }.springEdgesWhenScrollable().width(100.percent).height(100.percent).scrollBar(BarState.Off)
     }
 
     public func build() {

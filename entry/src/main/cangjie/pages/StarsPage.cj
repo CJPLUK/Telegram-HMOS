@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.resource.__GenerateResource__
@@ -221,7 +222,7 @@ public class StarsPage {
                                     .width(100.percent).padding(12)
                             }
                         }.backgroundColor(0xFFFFFFFF).borderRadius(12).clip(true).margin(left: 16, right: 16, bottom: 20.0 + getSafeAreaBottom())
-                    }.layoutWeight(1)
+                    }.springEdgesWhenScrollable().layoutWeight(1)
                 }
             }.width(100.percent).height(72.percent).backgroundColor(0xFFF2F2F7).borderRadius(topLeft: 14, topRight: 14)
         }.width(100.percent).height(100.percent).zIndex(20)
@@ -253,7 +254,7 @@ public class StarsPage {
                                 }.borderRadius(12).clip(true).margin(left: 16, right: 16)
                             } else if (!this.isTon) { this.earnCard() }
                         }.width(100.percent)
-                    }.layoutWeight(1).scrollBar(BarState.Off)
+                    }.springEdges().layoutWeight(1).scrollBar(BarState.Off)
                 }
             }.width(100.percent).height(100.percent).padding(top: getSafeAreaTop()).backgroundColor(0xFFF2F2F7)
             if (this.showTopup) { this.topupSheet() }

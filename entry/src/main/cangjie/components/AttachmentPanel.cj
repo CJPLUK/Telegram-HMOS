@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -533,6 +534,7 @@ public class AttachmentPanel {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .width(100.percent)
         .height(this.contentHeightVp)
         .scrollBar(BarState.Off)
@@ -577,6 +579,7 @@ public class AttachmentPanel {
             }
             .width(100.percent)
         }
+        .springEdgesWhenScrollable()
         .width(100.percent)
         .height(this.contentHeightVp)
         .scrollBar(BarState.Off)
@@ -647,6 +650,7 @@ public class AttachmentPanel {
                         ListItem { this.contactRow(c) }
                     }, keyGeneratorFunc: { c: ContactDisplayData, _idx: Int64 => "c_" + c.userId.toString() })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .backgroundColor(0xFFFFFFFF)
@@ -746,6 +750,7 @@ public class AttachmentPanel {
                     }
                     .padding(left: 8, right: 8)
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal)
                 .scrollBar(BarState.Off)
                 .width(100.percent)

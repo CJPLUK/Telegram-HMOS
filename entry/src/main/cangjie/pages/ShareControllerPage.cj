@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -460,6 +461,7 @@ public class ShareControllerPage {
                     }
                     .padding(left: 8, right: 8)
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal)
                 .scrollBar(BarState.Off)
                 .width(100.percent)
@@ -574,6 +576,7 @@ public class ShareControllerPage {
                         }
                         .width(100.percent)
                     }
+                    .springEdges()
                     .layoutWeight(1)
                     .width(100.percent)
                 }
@@ -593,6 +596,7 @@ public class ShareControllerPage {
                     }
                     .width(100.percent)
                 }
+                .springEdges()
                 .layoutWeight(1)
                 .width(100.percent)
             }

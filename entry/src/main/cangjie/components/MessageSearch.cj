@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
@@ -329,6 +330,7 @@ public class MessageSearch {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .width(100.percent)
             .constraintSize(maxHeight: 320)
             .backgroundColor(0xFFFFFF)

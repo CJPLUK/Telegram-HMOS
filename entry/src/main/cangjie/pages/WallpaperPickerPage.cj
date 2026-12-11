@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.{GridEdgeSpring, ScrollEdgeSpring}
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1594,6 +1595,7 @@ public class WallpaperPickerPage {
                     .width(100.percent)
                     .alignItems(HorizontalAlign.Start)
                 }
+                .springEdges()
                 .layoutWeight(1)
 
                 // ===== 编辑态底部选择工具条（TC-0409） =====
@@ -2070,6 +2072,7 @@ public class WallpaperPickerPage {
                             }
                         })
                     }
+                    .springEdgesWhenScrollable()
                     .columnsTemplate("1fr 1fr 1fr 1fr")
                     .columnsGap(8)
                     .rowsGap(8)

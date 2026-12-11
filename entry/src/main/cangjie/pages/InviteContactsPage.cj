@@ -392,6 +392,7 @@ public class InviteContactsPage {
                             .alignItems(HorizontalAlign.Center)
                         }
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .width(100.percent)
                     .layoutWeight(1)
                 } else {
@@ -404,6 +405,7 @@ public class InviteContactsPage {
                             this.buildContactRow(c)
                         })
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .width(100.percent)
                     .layoutWeight(1)
                     .divider(ListDividerOptions(strokeWidth: 0.5, color: 0xE5E5EA, startMargin: 52, endMargin: 0))

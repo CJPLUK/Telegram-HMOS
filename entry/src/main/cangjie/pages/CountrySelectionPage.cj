@@ -333,6 +333,7 @@ public class CountrySelectionPage {
                         }
                         .width(100.percent)
                         .height(100.percent)
+                        .springEdges()
                         .onDidScroll({ _xDelta: Float64, _yDelta: Float64, scrollState: ScrollState =>
                             // N-1 修复（diag TC-0008 rework round2）：ScrollState.Scroll 是
                             // KB 确认的"手指拖动状态"语义（区别于程序化 scrollTo/scrollEdge

@@ -368,6 +368,7 @@ public class VenuePickerPage {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 1, color: if (this.isDaytime) { 0xE5E5EA } else { 0x3A3A3C }, startMargin: 68, endMargin: 0))

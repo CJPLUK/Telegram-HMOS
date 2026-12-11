@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.GridEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -856,6 +857,7 @@ public class SharedMediaPage {
                     }
                 }, keyGeneratorFunc: { m: Message, _i: Int64 => this.mediaKey(m) })
             }
+            .springEdgesWhenScrollable()
             .columnsTemplate("1fr 1fr 1fr")
             .columnsGap(2)
             .rowsGap(2)
@@ -931,6 +933,7 @@ public class SharedMediaPage {
                     }
                 }, keyGeneratorFunc: { m: Message, _i: Int64 => "file_${m.id}_${this.busyMessageId == m.id}" })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .width(100.percent)
             .height(100.percent)
             .backgroundColor(0xFFFFFFFF)
@@ -994,6 +997,7 @@ public class SharedMediaPage {
                     }
                 }, keyGeneratorFunc: { m: Message, _i: Int64 => "link_${m.id}" })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .width(100.percent)
             .height(100.percent)
             .backgroundColor(0xFFFFFFFF)
@@ -1055,6 +1059,7 @@ public class SharedMediaPage {
                     }
                 }, keyGeneratorFunc: { m: Message, _i: Int64 => "voice_${m.id}_${this.playingMessageId == m.id}_${this.busyMessageId == m.id}" })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .width(100.percent)
             .height(100.percent)
             .backgroundColor(0xFFFFFFFF)
@@ -1077,6 +1082,7 @@ public class SharedMediaPage {
                     }
                 }, keyGeneratorFunc: { m: Message, _i: Int64 => "audio_${m.id}_${this.playingMessageId == m.id}_${this.busyMessageId == m.id}" })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .width(100.percent)
             .height(100.percent)
             .backgroundColor(0xFFFFFFFF)
@@ -1145,6 +1151,7 @@ public class SharedMediaPage {
                     }
                 }, keyGeneratorFunc: { m: Message, _i: Int64 => "gif_" + this.mediaKey(m) })
             }
+            .springEdgesWhenScrollable()
             .columnsTemplate("1fr 1fr 1fr")
             .columnsGap(2)
             .rowsGap(2)

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -277,6 +278,7 @@ public class ImageViewer {
                                 .padding(left: 16, right: 16, top: 4, bottom: 4)
                                 .width(100.percent)
                         }
+                        .springEdgesWhenScrollable()
                         .scrollable(ScrollDirection.Vertical)
                         .scrollBar(BarState.Auto)
                         .height(80)

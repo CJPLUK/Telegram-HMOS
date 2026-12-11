@@ -245,6 +245,7 @@ public class ChannelMembersSearchPageNode {
                             }
                         }
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .width(100.percent)
                     .layoutWeight(1)
                     .divider(ListDividerOptions(strokeWidth: 1, color: 0xE5E5EA, startMargin: 60, endMargin: 0))

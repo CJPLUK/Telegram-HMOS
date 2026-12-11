@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import kit.CoreFileKit.*
 import ohos.arkui.state_macro_manage.*
@@ -672,6 +673,7 @@ public class DebugSettingsPage {
                     }
                     .padding(top: ITEM_LIST_NAVBAR_H)
                 }
+                .springEdges()
                 .width(100.percent)
                 .height(100.percent)
                 .backgroundColor(0xF2F2F7)

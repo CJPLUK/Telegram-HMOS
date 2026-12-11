@@ -684,6 +684,7 @@ public class InviteMembersSheet {
                                 Column {}.height(getSafeAreaBottom() + 16.0)
                             }
                         }
+                        .edgeEffect(EdgeEffect.Spring)
                         .width(100.percent)
                         .height(100.percent)
                         .scrollBar(BarState.Off)

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1314,6 +1315,7 @@ public class PrivacySettingsPage {
                     }
                     .padding(top: ITEM_LIST_NAVBAR_H)
                 }
+                .springEdges()
                 .width(100.percent).height(100.percent)
                 .backgroundColor(this.presentation.backgroundColor)
                 .onDidScroll({ _xDelta: Float64, _yDelta: Float64, _scrollState: ScrollState =>

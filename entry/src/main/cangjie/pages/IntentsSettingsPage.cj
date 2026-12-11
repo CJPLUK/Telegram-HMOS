@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings, PresentationSnapshot, currentPresentation}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -330,6 +331,7 @@ public class IntentsSettingsPage {
                     .margin(left: 16, right: 16, top: 24, bottom: 32)
                 }
             }
+            .springEdges()
             // I-6：同 `pages/SaveIncomingMediaPage.cj` —— `Scroll` 的通用 `align` 默认
             // `Alignment.Center`（wrapper `common/common_component.cj:642-662`），内容短于视口时
             // 内容被垂直居中，导航栏下留空带（实测 ~297px）；源侧 `ItemListController` 的

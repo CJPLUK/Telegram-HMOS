@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings, PresentationSnapshot, currentPresentation}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -653,6 +654,7 @@ public class DataUsagePage {
                         }
                         .padding(top: getSafeAreaTop())
                     }
+                    .springEdges()
                     .align(Alignment.Top)
                     .layoutWeight(1)
                     .backgroundColor(this.presentation.backgroundColor)

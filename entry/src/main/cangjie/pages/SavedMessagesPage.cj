@@ -355,6 +355,7 @@ public class SavedMessagesPage {
                         "${entry.peerType}_${entry.peerId}"
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 0.5, color: Color(this.presentation.dividerColor), startMargin: 78, endMargin: 0))
@@ -396,6 +397,7 @@ public class SavedMessagesPage {
                             msg.id.toString()
                         })
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .width(100.percent)
                     .height(100.percent)
                     .scrollBar(BarState.Off)
@@ -575,6 +577,7 @@ public class SavedMessagesPage {
                             }
                         })
                     }
+                    .edgeEffect(EdgeEffect.Spring)
                     .width(100.percent)
                     .height(100.percent)
                     .scrollBar(BarState.Off)

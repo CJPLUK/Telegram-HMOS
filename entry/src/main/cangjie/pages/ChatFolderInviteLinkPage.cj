@@ -469,7 +469,7 @@ public class ChatFolderInviteLinkPage {
                             "${peer.peerId}-${peer.isSelected}"
                         })
                     }
-                }.width(100.percent).layoutWeight(1).backgroundColor(itemListPageBackgroundColor())
+                }.edgeEffect(EdgeEffect.Spring).width(100.percent).layoutWeight(1).backgroundColor(itemListPageBackgroundColor())
             }.width(100.percent).height(100.percent).backgroundColor(this.presentation.backgroundColor)
                 .padding(bottom: getSafeAreaBottom()).onAppear({ => this.load() })
 

@@ -204,6 +204,7 @@ public class AutosaveExceptionPeerSelectionPage {
                         }
                     }, keyGeneratorFunc: { entry: Chat, _idx: Int64 => "candidate_${entry.id}" })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .layoutWeight(1)
             }
         }

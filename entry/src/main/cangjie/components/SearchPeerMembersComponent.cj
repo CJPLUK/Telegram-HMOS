@@ -180,6 +180,7 @@ public class SearchPeerMembersComponent {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 0.5, color: 0xE5E5EA, startMargin: 68, endMargin: 0))

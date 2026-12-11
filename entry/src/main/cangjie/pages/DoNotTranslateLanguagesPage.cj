@@ -196,6 +196,7 @@ public class DoNotTranslateLanguagesPage {
                     }
                 })
             }
+            .edgeEffect(EdgeEffect.Spring)
             .layoutWeight(1).margin(left: 16, right: 16, top: 16, bottom: 16)
             .borderRadius(12).clip(true).backgroundColor(0xFFFFFFFF)
             .divider(ListDividerOptions(strokeWidth: 0.5, color: 0xFFD7D7DA, startMargin: 16, endMargin: 0))

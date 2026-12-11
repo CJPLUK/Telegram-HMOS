@@ -273,6 +273,7 @@ public class PeersNearbyPage {
                         this.buildPeerRow(entry, false)
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .backgroundColor(0xFFFFFF)

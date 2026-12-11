@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -684,6 +685,7 @@ public class LocationPicker {
                     }
                     .width(100.percent)
                 }
+                .springEdgesWhenScrollable()
                 .width(100.percent)
                 .height(100.percent)
                 .backgroundColor(Color.Transparent)

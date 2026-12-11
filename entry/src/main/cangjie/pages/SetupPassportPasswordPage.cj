@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -386,6 +387,7 @@ public class SetupPassportPasswordPage {
                     .padding(16)
                     .alignItems(HorizontalAlign.Center)
                 }
+                .springEdges()
                 .layoutWeight(1)
                 .scrollBar(BarState.Off)
             }

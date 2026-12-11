@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -744,6 +745,7 @@ public class AvatarGalleryPage {
                             }
                             .padding(left: 9, right: 9)
                         }
+                        .springEdgesWhenScrollable()
                         .width(100.percent)
                         .height(106)
                         .scrollable(ScrollDirection.Horizontal)

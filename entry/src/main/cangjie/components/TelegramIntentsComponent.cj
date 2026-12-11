@@ -219,6 +219,7 @@ public class TelegramIntentsComponent {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .divider(ListDividerOptions(strokeWidth: 1, color: 0xF0F0F0, startMargin: 70, endMargin: 0))
             }

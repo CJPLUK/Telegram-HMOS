@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -354,6 +355,7 @@ public class PassportAddressDocumentPage {
                 .width(100.percent)
                 .padding(16)
             }
+            .springEdges()
             .layoutWeight(1)
             .scrollBar(BarState.Off)
         }

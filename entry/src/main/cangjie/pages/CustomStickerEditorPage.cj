@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -423,6 +424,7 @@ public class CustomStickerEditorPage {
                     })
                 }
             }
+            .springEdgesWhenScrollable()
             .height(300)
             Text(trSource("Cancel")).fontSize(17).fontColor(0x317AFF).height(50).width(100.percent)
                 .textAlign(TextAlign.Center).onClick({ _evt => this.showPackPicker = false })

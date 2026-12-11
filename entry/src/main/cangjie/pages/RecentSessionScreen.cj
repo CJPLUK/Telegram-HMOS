@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -385,6 +386,7 @@ public class RecentSessionScreen {
                     .width(100.percent)
                     .alignItems(HorizontalAlign.Center)
                 }
+                .springEdgesWhenScrollable()
                 .layoutWeight(1)
                 .enableScrollInteraction(!this.dragTracking)
             }

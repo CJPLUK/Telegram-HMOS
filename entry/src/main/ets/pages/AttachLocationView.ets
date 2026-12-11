@@ -309,6 +309,9 @@ export struct AttachLocationView {
       .height('100%')
       .backgroundColor(Color.Transparent)
       .scrollBar(BarState.Off)
+      // Bounce at the ends while the list overflows (AppGallery UX review). onDidScroll below
+      // already ignores the negative offsets of an overscroll at the top.
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: false })
       .onDidScroll((): void => {
         const off: OffsetResult = this.scroller.currentOffset();
         const y: number = off.yOffset > 0 ? off.yOffset : 0;

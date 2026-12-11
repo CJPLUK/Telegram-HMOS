@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.PerformanceAnalysisKit.Hilog
@@ -236,6 +237,7 @@ public class InstantPageReferencePage {
                     .width(100.percent)
                     .padding(left: 16, right: 16, top: 12, bottom: 24)
                 }
+                .springEdges()
                 .width(100.percent)
                 .layoutWeight(1)
             }

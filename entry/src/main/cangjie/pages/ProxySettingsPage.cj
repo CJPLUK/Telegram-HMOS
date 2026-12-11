@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -925,6 +926,7 @@ public class ProxySettingsPage {
                 }
             }
         }
+        .edgeEffect(EdgeEffect.Spring)
         .width(100.percent)
         .layoutWeight(1)
         .backgroundColor(this.presentation.backgroundColor)
@@ -1474,6 +1476,7 @@ public class ProxySettingsPage {
                 Row { }.height(32)
             }
         }
+        .springEdgesWhenScrollable()
         // I-6：同 `pages/SaveIncomingMediaPage.cj` / `pages/IntentsSettingsPage.cj` —— `Scroll` 的通用
         // `align` 默认 `Alignment.Center`（wrapper `common/common_component.cj:642-662`），内容短于
         // 视口时内容被垂直居中，导航栏下留空带（实测 337px）；源侧 `ItemListController` 的 `ListView`

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -404,6 +405,7 @@ public class PaymentCardEntryScreen {
             .padding(top: getSafeAreaTop(), bottom: getSafeAreaBottom())
             .padding(top: 8, bottom: 32)
         }
+        .springEdges()
         .width(100.percent)
         .height(100.percent)
         .onAppear({ => this.ensureLoaded() })

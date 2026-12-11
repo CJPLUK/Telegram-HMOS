@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import kit.ArkUI.*
@@ -313,6 +314,7 @@ public class AppRoot {
                 }
                 .width(100.percent)
             }
+            .springEdgesWhenScrollable()
             .layoutWeight(1)
             .scrollBar(BarState.Off)
             .align(Alignment.Top)

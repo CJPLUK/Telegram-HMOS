@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.GridEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -1012,6 +1013,7 @@ public class CalendarMessageScreen {
                 }
             )
         }
+        .springEdgesWhenScrollable()
         .columnsTemplate("1fr 1fr 1fr")
         .columnsGap(4)
         .rowsGap(4)

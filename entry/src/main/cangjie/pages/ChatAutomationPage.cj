@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -170,7 +171,7 @@ public class ChatAutomationPage {
                             .onClick({ _ => this.connectBot() })
                     }
                 }.width(100.percent)
-            }.layoutWeight(1).backgroundColor(0xF2F2F7)
+            }.springEdges().layoutWeight(1).backgroundColor(0xF2F2F7)
         }.width(100.percent).height(100.percent).backgroundColor(0xF2F2F7)
         .padding(bottom: getSafeAreaBottom())
     }

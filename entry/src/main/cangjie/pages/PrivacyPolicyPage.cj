@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import kit.AbilityKit.Want
@@ -252,6 +253,7 @@ public class PrivacyPolicyPage {
                 .width(100.percent)
                 .padding(bottom: 32)
             }
+            .springEdges()
             .layoutWeight(1)
             .scrollBar(BarState.Off)
             .backgroundColor(0xFFFFFF)

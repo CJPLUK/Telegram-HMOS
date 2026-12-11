@@ -621,6 +621,7 @@ public class ChangePhonePage {
                     }
                     .width(100.percent)
                 }
+                .springEdges()
                 .width(100.percent)
                 .layoutWeight(1)
                 .backgroundColor(0xFFFFFF)

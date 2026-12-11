@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.resource.__GenerateResource__
@@ -1529,6 +1530,7 @@ public class AppearanceSettingsPage {
                             // block's bottom and the `Chat Themes` row's top.
                             .padding(left: 12, right: 12, top: 11, bottom: 2)
                         }
+                        .springEdgesWhenScrollable()
                         .scrollable(ScrollDirection.Horizontal)
                         // F-4 (diag-suite_settings_appearance-TC-0400-round4.md, ⑩前半): source's
                         // horizontal ListView (ThemeCarouselItem.swift:704) has no visible
@@ -1808,6 +1810,7 @@ public class AppearanceSettingsPage {
                 }
                 .padding(bottom: 32)
             }
+            .springEdges()
             .layoutWeight(1)
             .backgroundColor(this.presentation.backgroundColor)
         }

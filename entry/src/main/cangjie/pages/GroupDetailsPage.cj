@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -880,6 +881,7 @@ public class GroupDetailsPage {
                     }
                     .width(100.percent)
                 }
+                .springEdges()
                 .width(100.percent)
                 .layoutWeight(1)
             }

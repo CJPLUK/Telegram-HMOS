@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.resource.__GenerateResource__
@@ -185,7 +186,7 @@ public class PremiumBusinessPage {
                         })
                     }.borderRadius(12).clip(true).margin(left: 16, right: 16, bottom: 92)
                 }.width(100.percent)
-            }.layoutWeight(1).scrollBar(BarState.Off)
+            }.springEdges().layoutWeight(1).scrollBar(BarState.Off)
             Button(this.subscribeTitle()).width(100.percent).height(50).margin(left: 16, right: 16, top: 8, bottom: 8.0 + getSafeAreaBottom())
                 .fontSize(17).fontWeight(FontWeight.Medium).fontColor(0xFFFFFFFF).borderRadius(12)
                 .linearGradient(angle: 90.0, colors: [(Color(0xFF9B65EE), 0.0), (Color(0xFF5474EC), 0.55), (Color(0xFF35AEEB), 1.0)])

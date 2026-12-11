@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -511,6 +512,7 @@ public class AdminManagePage {
                         }
                         .width(100.percent)
                     }
+                    .springEdges()
                     .align(Alignment.Top)
                     .layoutWeight(1)
                 }
@@ -634,6 +636,7 @@ public class AdminManagePage {
                             }
                             .width(100.percent)
                         }
+                        .springEdgesWhenScrollable()
                         .height(300)
                     }
                 } else {

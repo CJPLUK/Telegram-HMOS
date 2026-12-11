@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -235,6 +236,7 @@ public class PassportEmailVerifyPage {
                 .padding(left: 16, right: 16, top: 8, bottom: 32)
                 .alignItems(HorizontalAlign.Start)
             }
+            .springEdges()
             .layoutWeight(1)
             .scrollBar(BarState.Off)
         }

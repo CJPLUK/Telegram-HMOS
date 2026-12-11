@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.{GridEdgeSpring, ScrollEdgeSpring}
 import kit.ArkUI.*
 import kit.AbilityKit.Want
 import ohos.arkui.state_macro_manage.*
@@ -655,7 +656,7 @@ public class GiftStorePage {
                                     .backgroundColor(0xFF007AFF).borderRadius(26).enabled(!this.purchasing).onClick({ _ => this.purchaseConfirm = true })
                             }.padding(left: 18, right: 18, top: 16, bottom: 8)
                         }.width(100.percent)
-                    }.layoutWeight(1)
+                    }.springEdgesWhenScrollable().layoutWeight(1)
                 }.width(100.percent).height(88.percent).backgroundColor(0xFFFFFFFF).borderRadius(topLeft: 26, topRight: 26)
             }
             if (this.purchaseConfirm) { this.purchaseConfirmationSheet() }
@@ -708,7 +709,7 @@ public class GiftStorePage {
                     Grid {
                         ForEach(this.gifts, itemGenerator: { gift: StarGiftViewModel, idx: Int64 => GridItem { this.giftCard(gift, idx) } })
                         if (this.loadingMore) { GridItem { LoadingProgress().width(28).height(28) } }
-                    }.columnsTemplate("1fr 1fr 1fr").columnsGap(10).rowsGap(10).padding(left: 16, right: 16, bottom: 84.0 + getSafeAreaBottom())
+                    }.springEdgesWhenScrollable().columnsTemplate("1fr 1fr 1fr").columnsGap(10).rowsGap(10).padding(left: 16, right: 16, bottom: 84.0 + getSafeAreaBottom())
                         .layoutWeight(1).scrollBar(BarState.Auto).onReachEnd({ => this.loadMore() })
                 }
             }.width(100.percent).height(100.percent).padding(top: getSafeAreaTop()).backgroundColor(0xFFF2F2F7)

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
 import ohos.resource.__GenerateResource__
@@ -615,7 +616,7 @@ public class PremiumGiftPage {
                         })
                     }
                 }.width(100.percent).height(100.percent).justifyContent(FlexAlign.Start)
-            }.layoutWeight(1).scrollBar(BarState.Off)
+            }.springEdgesWhenScrollable().layoutWeight(1).scrollBar(BarState.Off)
         }.width(100.percent).height(100.percent).backgroundColor(0xFFF2F2F7)
     }
 
@@ -812,7 +813,7 @@ public class PremiumGiftPage {
                         }
                     }
                 }.width(100.percent).padding(top: 12, bottom: 30.0 + getSafeAreaBottom())
-            }.layoutWeight(1).scrollBar(BarState.Off)
+            }.springEdgesWhenScrollable().layoutWeight(1).scrollBar(BarState.Off)
         }.width(100.percent).height(100.percent).backgroundColor(0xFFF2F2F7)
     }
 
@@ -969,7 +970,7 @@ public class PremiumGiftPage {
                                 Text(this.purchaseError).fontSize(13).fontColor(0xFFFF3B30).textAlign(TextAlign.Center).margin(top: 10)
                             }
                         }.width(100.percent).padding(bottom: 18).backgroundColor(0xFFF2F2F7)
-                    }.layoutWeight(1).scrollBar(BarState.Off)
+                    }.springEdgesWhenScrollable().layoutWeight(1).scrollBar(BarState.Off)
                     Button("${if (this.selectedPeerId == this.selfId) { "Buy" } else { "Send" }} a Gift for ⭐ ${this.selectedStarGiftPrice()}")
                         .width(100.percent).height(52).margin(left: 30, right: 30, top: 8, bottom: 12.0 + getSafeAreaBottom())
                         .fontSize(17).fontWeight(FontWeight.Bold).fontColor(0xFFFFFFFF).backgroundColor(0xFF007AFF).borderRadius(26)
@@ -1031,7 +1032,7 @@ public class PremiumGiftPage {
                             }.layoutWeight(1).alignItems(HorizontalAlign.Start)
                         }.width(100.percent).alignItems(VerticalAlign.Top).padding(left: 20, right: 20, bottom: 14)
                     }.width(100.percent)
-                }.layoutWeight(1).scrollBar(BarState.Off)
+                }.springEdgesWhenScrollable().layoutWeight(1).scrollBar(BarState.Off)
                 Button("Got It").width(100.percent).height(52).margin(left: 30, right: 30, top: 8, bottom: 12.0 + getSafeAreaBottom())
                     .fontSize(17).fontWeight(FontWeight.Medium).fontColor(0xFFFFFFFF)
                     .backgroundColor(0xFF007AFF).borderRadius(26).onClick({ _ => this.showStarsInfo = false })

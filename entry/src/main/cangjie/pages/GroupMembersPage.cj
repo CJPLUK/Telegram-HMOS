@@ -600,6 +600,7 @@ public class GroupMembersPage {
                         }
                     })
                 }
+                .edgeEffect(EdgeEffect.Spring)
                 .width(100.percent)
                 .layoutWeight(1)
                 .divider(ListDividerOptions(strokeWidth: 0.5, color: 0xE8E8E8, startMargin: 68, endMargin: 16))

@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.components
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import kit.ArkUI.*
 import kit.PerformanceAnalysisKit.Hilog
 import ohos.arkui.state_macro_manage.*
@@ -167,6 +168,7 @@ public class EmojiSuggestionStrip {
                     }
                     .padding(left: 10, right: 10)
                 }
+                .springEdgesWhenScrollable()
                 .scrollable(ScrollDirection.Horizontal)
                 .scrollBar(BarState.Off)
                 .width(100.percent)

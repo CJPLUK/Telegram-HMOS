@@ -1,5 +1,6 @@
 package ohos_app_cangjie_entry.pages
 
+import ohos_app_cangjie_entry.utils.ScrollEdgeSpring
 import ohos_app_cangjie_entry.core.storage.{PresentationStringsSnapshot, currentPresentationStrings}
 
 import ohos_app_cangjie_entry.core.storage.trSource
@@ -856,6 +857,7 @@ public class NotificationSoundSelectionPage {
                 // 不能再假设固定的"最后一个子节点"，改在容器上补一个恒定底部 padding。
                 .padding(bottom: 24)
             }
+            .springEdgesWhenScrollable()
             .layoutWeight(1)
             .backgroundColor(0xF2F2F7)
             }
