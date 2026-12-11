@@ -1,4 +1,5 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { themedPage } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 import { window } from '@kit.ArkUI';
 import { dispatchEvent, registerArkFunc } from 'libohos_app_cangjie_entry.so';
@@ -20,6 +21,8 @@ export function peerInfoPageBuilder() {
 
 @Component
 struct PeerInfoPageShell {
+  // The app's resolved light/dark state; see router/PageColorScope.ets.
+  @StorageProp('globalDarkMode') appDark: boolean = false;
   // CTL-SHARED-003: push 转场位移/遮罩(由 CustomTransition 驱动)
   @State ctTransX: number = 0;
   @State ctTransY: number = 0;
@@ -45,13 +48,15 @@ struct PeerInfoPageShell {
   build() {
     NavDestination() {
       Stack() {
-      CJHybridComponent({
-        library: 'ohos_app_cangjie_entry',
-        component: 'PeerInfoPage'
-      })
-        .width('100%')
-        .height('100%')
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP]);
+      WithTheme(themedPage(this.appDark)) {
+        CJHybridComponent({
+          library: 'ohos_app_cangjie_entry',
+          component: 'PeerInfoPage'
+        })
+          .width('100%')
+          .height('100%')
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP]);
+      }
         if (this.ctDim > 0.001) {
           Column()
             .width('100%')

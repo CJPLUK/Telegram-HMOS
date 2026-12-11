@@ -9,6 +9,7 @@
 //   connecting 灰；自静音 蓝→0x55adfe；被管理员静音/举手 0x3252EF→0xC64688；开麦 0x33C659→0x0BA8A5
 // 数据与动作全部经 GroupCallImpl 通道与仓颉 GroupCallSession 交互；本文件只画 UI。
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { FIXED_LIGHT_PAGE } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 import { window, KeyboardAvoidMode } from '@kit.ArkUI';
 import {
@@ -66,12 +67,14 @@ struct GroupCallScreenShell {
   build() {
     NavDestination() {
       Stack() {
-        CJHybridComponent({
-          library: 'ohos_app_cangjie_entry',
-          component: 'GroupCallScreen'
-        })
-          .width('100%')
-          .height('100%');
+        WithTheme(FIXED_LIGHT_PAGE) {
+          CJHybridComponent({
+            library: 'ohos_app_cangjie_entry',
+            component: 'GroupCallScreen'
+          })
+            .width('100%')
+            .height('100%');
+        }
         VideoChatContent({ stateJson: this.stateJson })
           .width('100%')
           .height('100%');

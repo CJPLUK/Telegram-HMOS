@@ -6,6 +6,7 @@
 // 列表初始从 topInset = 屏高 − 100（live 再 +66）处露出；上推列表先收缩地图区（iOS
 // updateFloatingHeaderOffset），到底后再滚列表内容。
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { FIXED_LIGHT_PAGE } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 import { MapComponent, mapCommon, map } from '@kit.MapKit';
 import { AsyncCallback, BusinessError } from '@kit.BasicServicesKit';
@@ -43,12 +44,14 @@ struct LocationViewPageShell {
   build() {
     NavDestination() {
       Stack() {
-        CJHybridComponent({
-          library: 'ohos_app_cangjie_entry',
-          component: 'LocationViewPage'
-        })
-          .width('100%')
-          .height('100%');
+        WithTheme(FIXED_LIGHT_PAGE) {
+          CJHybridComponent({
+            library: 'ohos_app_cangjie_entry',
+            component: 'LocationViewPage'
+          })
+            .width('100%')
+            .height('100%');
+        }
         LocationViewContent({ stateJson: this.stateJson })
           .width('100%')
           .height('100%');

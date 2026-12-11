@@ -1,4 +1,5 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { themedPage } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 
 @Builder
@@ -8,6 +9,8 @@ export function composePageBuilder() {
 
 @Component
 struct ComposePageShell {
+  // The app's resolved light/dark state; see router/PageColorScope.ets.
+  @StorageProp('globalDarkMode') appDark: boolean = false;
   @State ctTransX: number = 0;
   @State ctTransY: number = 0;
   @State ctDim: number = 0;
@@ -15,8 +18,10 @@ struct ComposePageShell {
   build() {
     NavDestination() {
       Stack() {
-        CJHybridComponent({ library: 'ohos_app_cangjie_entry', component: 'ComposePage' })
-          .width('100%').height('100%');
+        WithTheme(themedPage(this.appDark)) {
+          CJHybridComponent({ library: 'ohos_app_cangjie_entry', component: 'ComposePage' })
+            .width('100%').height('100%');
+        }
         if (this.ctDim > 0.001) {
           Column().width('100%').height('100%').backgroundColor(Color.Black).opacity(this.ctDim);
         }

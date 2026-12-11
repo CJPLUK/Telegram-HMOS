@@ -1,4 +1,5 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { FIXED_LIGHT_PAGE } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 
 @Builder
@@ -13,7 +14,9 @@ struct GiftStorePageShell {
   build() {
     NavDestination() {
       Stack() {
-        CJHybridComponent({ library: 'ohos_app_cangjie_entry', component: 'GiftStorePage' }).width('100%').height('100%');
+        WithTheme(FIXED_LIGHT_PAGE) {
+          CJHybridComponent({ library: 'ohos_app_cangjie_entry', component: 'GiftStorePage' }).width('100%').height('100%');
+        }
         if (this.ctDim > 0.001) { Column().width('100%').height('100%').backgroundColor(Color.Black).opacity(this.ctDim); }
       }.width('100%').height('100%').expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM]);
     }
