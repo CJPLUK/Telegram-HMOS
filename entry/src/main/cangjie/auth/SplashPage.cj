@@ -566,8 +566,11 @@ public class SplashPage {
                 .animation(AnimateParam(duration: 650, curve: Curve.EaseOut))
             }
         }
-        .width(150)
-        .height(150)
+        // 180 vp box like the other five slides (the 150 vp artwork stays centred in it). The
+        // Swiper sizes itself to the tallest slide in view, so a shorter first slide made the
+        // text and the page dots jump down 30 vp as soon as a swipe brought the second slide in.
+        .width(180)
+        .height(180)
         .margin(bottom: 16)
     }
 
@@ -1073,6 +1076,9 @@ public class SplashPage {
                 .animation(AnimateParam(duration: 500, curve: Curve.EaseIn))
             }
 
+            // The intro_ic_*.png icons carry the iOS tint (0x0099E5) in their pixels. iOS ships
+            // them black and tints them in its shader (RMIntro objects.c, texture_program_blue);
+            // Image here can tint neither a PNG nor through a colour filter.
             // 大头针（pin）：左上，带弹入 + 常驻摆动
             if (this.imgIcPin.size > 0) {
                 Column {
@@ -1140,12 +1146,17 @@ public class SplashPage {
                         .width(40)
                         .height(40)
                         .objectFit(ImageFit.Contain)
+                    // The eyes are drawn as shapes, not Image nodes: AppGallery fails Image nodes under
+                    // 8 vp, and these are 4 vp discs that also shrink while they animate. Same size as
+                    // intro_ic_smile_eye.png, which now only gates their display, in the icon tint.
                     if (this.imgIcSmileEye.size > 0) {
                         Row {
-                            Image(this.imgIcSmileEye)
-                                .width(4)
-                                .height(4)
-                                .objectFit(ImageFit.Contain)
+                            Row {}
+                                .width(3.4)
+                                .height(3.4)
+                                .borderRadius(1.7)
+                                .backgroundColor(0x0099E5)
+                                .margin(left: 0.3, top: 0.3, right: 0.3, bottom: 0.3)
                                 .scale(x: 1.0, y: this.icSmileEyeScale)
                                 .animation(AnimateParam(
                                     duration: 3200,
@@ -1154,11 +1165,12 @@ public class SplashPage {
                                     iterations: -1,
                                     playMode: PlayMode.Alternate
                                 ))
-                            Image(this.imgIcSmileEye)
-                                .width(4)
-                                .height(4)
-                                .objectFit(ImageFit.Contain)
-                                .margin(left: 12)
+                            Row {}
+                                .width(3.4)
+                                .height(3.4)
+                                .borderRadius(1.7)
+                                .backgroundColor(0x0099E5)
+                                .margin(left: 12.3, top: 0.3, right: 0.3, bottom: 0.3)
                                 .scale(x: 1.0, y: this.icSmileEyeScale)
                                 .animation(AnimateParam(
                                     duration: 3200,
@@ -1184,12 +1196,17 @@ public class SplashPage {
                         .width(34)
                         .height(34)
                         .objectFit(ImageFit.Contain)
+                    // The dots are drawn as shapes, not Image nodes: AppGallery fails Image nodes under
+                    // 8 vp, and these are 4 vp discs that also shrink while they animate. Same size as
+                    // intro_ic_bubble_dot.png, which now only gates their display. They take the
+                    // slide's own colour (iOS LIGHT_BLUE), so they read as holes in the bubble.
                     if (this.imgIcBubbleDot.size > 0) {
                         Row {
-                            Image(this.imgIcBubbleDot)
+                            Row {}
                                 .width(4)
                                 .height(4)
-                                .objectFit(ImageFit.Contain)
+                                .borderRadius(2)
+                                .backgroundColor(0x2AB4F7)
                                 .scale(x: this.icBubbleDotScale, y: this.icBubbleDotScale)
                                 .animation(AnimateParam(
                                     duration: 500,
@@ -1197,10 +1214,11 @@ public class SplashPage {
                                     iterations: -1,
                                     playMode: PlayMode.Alternate
                                 ))
-                            Image(this.imgIcBubbleDot)
+                            Row {}
                                 .width(4)
                                 .height(4)
-                                .objectFit(ImageFit.Contain)
+                                .borderRadius(2)
+                                .backgroundColor(0x2AB4F7)
                                 .margin(left: 4)
                                 .scale(x: this.icBubbleDotScale, y: this.icBubbleDotScale)
                                 .animation(AnimateParam(
@@ -1210,10 +1228,11 @@ public class SplashPage {
                                     iterations: -1,
                                     playMode: PlayMode.Alternate
                                 ))
-                            Image(this.imgIcBubbleDot)
+                            Row {}
                                 .width(4)
                                 .height(4)
-                                .objectFit(ImageFit.Contain)
+                                .borderRadius(2)
+                                .backgroundColor(0x2AB4F7)
                                 .margin(left: 4)
                                 .scale(x: this.icBubbleDotScale, y: this.icBubbleDotScale)
                                 .animation(AnimateParam(
