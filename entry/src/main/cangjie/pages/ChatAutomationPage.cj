@@ -79,8 +79,21 @@ public class ChatAutomationPage {
     public func build() {
         Column {
             Row {
-                Text("‹").fontSize(36).fontColor(0x000000).width(52).height(52)
-                    .borderRadius(26).backgroundColor(0xFFFFFF).textAlign(TextAlign.Center)
+                Row {
+                    // The chevron is the vector back arrow (nav_back_chevron, the iOS arrow cropped to its own
+                    // bounds so it centres exactly), not the "‹" character: a font glyph is placed by
+                    // its baseline, so centring the text box left the arrow about 3 vp below the button's centre.
+                    Image(@r(app.media.nav_back_chevron))
+                        .width(11.4)
+                        .height(20)
+                        .fillColor(0xFF000000)
+                }
+                    .width(52)
+                    .height(52)
+                    .borderRadius(26)
+                    .backgroundColor(0xFFFFFF)
+                    .justifyContent(FlexAlign.Center)
+                    .alignItems(VerticalAlign.Center)
                     .onClick({ _ => routerPop() })
                 Blank().layoutWeight(1)
             }.width(100.percent).height(56.0 + getSafeAreaTop()).padding(left: 12, right: 12, top: getSafeAreaTop()).backgroundColor(0xF2F2F7)

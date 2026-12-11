@@ -2,6 +2,8 @@ package ohos_app_cangjie_entry.pages
 
 import kit.ArkUI.*
 import ohos.arkui.state_macro_manage.*
+import ohos.resource.__GenerateResource__
+import ohos.resource.AppResource
 import kit.PerformanceAnalysisKit.Hilog
 import kit.CoreFileKit.*
 import ohos_app_cangjie_entry.services.*
@@ -168,14 +170,21 @@ public class ChangePhoneIntroPage {
             // 且说明屏本身可正常交互式返回（不同于号码输入屏），故只保留默认返回入口，
             // 不加 Cancel/Close。
             Row {
-                Text("‹")
-                    .fontSize(36)
-                    .fontColor(0x000000)
+                Row {
+                    // The chevron is the vector back arrow (nav_back_chevron, the iOS arrow cropped to its own
+                    // bounds so it centres exactly), not the "‹" character: a font glyph is placed by
+                    // its baseline, so centring the text box left the arrow about 3 vp below the button's centre.
+                    Image(@r(app.media.nav_back_chevron))
+                        .width(11.4)
+                        .height(20)
+                        .fillColor(0xFF000000)
+                }
                     .width(52)
                     .height(52)
                     .borderRadius(26)
                     .backgroundColor(0xFFFFFF)
-                    .textAlign(TextAlign.Center)
+                    .justifyContent(FlexAlign.Center)
+                    .alignItems(VerticalAlign.Center)
                     .onClick({ evt => routerPop() })
 
                 Text(modeControllerTitle(this.mode))

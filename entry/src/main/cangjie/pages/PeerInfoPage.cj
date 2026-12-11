@@ -1803,14 +1803,21 @@ public class PeerInfoPage {
 
                         Column {
                             Row {
-                                Text("‹")
-                                    .fontSize(42)
-                                    .fontColor(0xFFFFFFFF)
+                                Row {
+                                    // The chevron is the vector back arrow (nav_back_chevron, the iOS arrow cropped to its own
+                                    // bounds so it centres exactly), not the "‹" character: a font glyph is placed by
+                                    // its baseline, so centring the text box left the arrow about 3 vp below the button's centre.
+                                    Image(@r(app.media.nav_back_chevron))
+                                        .width(11.4)
+                                        .height(20)
+                                        .fillColor(0xFFFFFFFF)
+                                }
                                     .width(44)
                                     .height(44)
-                                    .textAlign(TextAlign.Center)
-                                    .backgroundColor(0x663C3C43)
                                     .borderRadius(22)
+                                    .backgroundColor(0x663C3C43)
+                                    .justifyContent(FlexAlign.Center)
+                                    .alignItems(VerticalAlign.Center)
                                     .onClick({ _ => routerPop() })
                                 Blank().layoutWeight(1)
                                 if (this.canEditPeerInfo()) {
