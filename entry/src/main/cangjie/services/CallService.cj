@@ -115,6 +115,9 @@ public class CallService {
 
     // Phase K10: VoIP 控制器
     private var _voipContext: Option<OngoingCallContext> = None
+    // The call that has been made active (its media engine started). A call is activated once in
+    // its life, whichever route gets there first; see activateCall. Guarded by _callSessionMonitor.
+    private var _activatedCall: Option<CallSession> = None
 
     // 来电回调 — UI 层注册后，收到来电时触发
     private var _incomingCallCallback: Option<(CallSession) -> Unit> = None
@@ -315,6 +318,9 @@ public class CallService {
         session.peerAvatarPath = getUserPhotoService().getUserPhotoPath(peerId)
         session.isVideo = isVideo
         session.isLocalVideoEnabled = isVideo
+        // A video call plays through the loudspeaker unless the user says otherwise, a voice call
+        // through the earpiece (iOS PresentationCall: defaultToSpeaker for a video call).
+        session.isSpeaker = isVideo
         session.isOutgoing = true
         session.state = "requesting"
         this._currentCall = Some(session)
@@ -1003,6 +1009,12 @@ public class CallService {
                         Hilog.info(0, "CjTelegram", "[CallService] RAW: ignore active phoneCall for another call")
                         return false
                     }
+                    if (this.isCallActivated(session)) {
+                        // The same call, already made active by another route: nothing left to do,
+                        // and its key, protocol and endpoints are in use by the running engine.
+                        Hilog.info(0, "CjTelegram", "[CallService] RAW: phoneCall for the call that is already active, ignored")
+                        return true
+                    }
                     session.callId = callId
                     session.accessHash = accessHash
 
@@ -1036,13 +1048,8 @@ public class CallService {
                     parseProtocolToSession(d, session)
                     parseConnectionsToSession(d, session)
 
-                    session.state = "active"
-                    session.startTime = DateTime.nowUTC().toUnixTimeStamp().toMilliseconds()
-                    session.signalBars = 4
                     Hilog.info(0, "CjTelegram", "[CallService] >>> CALL ACTIVE via push! callId=${callId} sharedKey=${session.sharedKey.size}B connections=${session.connections.size} <<<")
-                    this.startCallTimer(session)
-                    // Phase K10: 启动 VoIP 引擎
-                    this.startVoipEngine(session)
+                    let _ = this.activateCall(session, "phoneCall found in raw update")
                     return true
                 } catch (_e: Exception) {
                     Hilog.info(0, "CjTelegram", "[CallService] Failed to parse phoneCall active: ${_e}")
@@ -1150,6 +1157,11 @@ public class CallService {
                             Hilog.info(0, "CjTelegram", "[CallService] PUSH: ignore active phoneCall for another call")
                             return
                         }
+                        if (this.isCallActivated(session)) {
+                            // The same call, already made active by another route (see activateCall).
+                            Hilog.info(0, "CjTelegram", "[CallService] PUSH: phoneCall for the call that is already active, ignored")
+                            return
+                        }
                         session.callId = callId
                         session.accessHash = accessHash
 
@@ -1204,12 +1216,7 @@ public class CallService {
                         Hilog.info(0, "CjTelegram", "[CallService] PUSH: active phoneCall connection parse error: ${e}")
                     }
 
-                    session.state = "active"
-                    session.startTime = DateTime.nowUTC().toUnixTimeStamp().toMilliseconds()
-                    session.signalBars = 4
-                    this.startCallTimer(session)
-                    // Phase K10: 启动 VoIP 引擎
-                    this.startVoipEngine(session)
+                    let _ = this.activateCall(session, "phoneCall update")
                 }
                 // phoneCallRequested#14b0ed0c (incoming)
                 else if (callCtor == 0x14b0ed0c) {
@@ -1329,11 +1336,11 @@ public class CallService {
                 }
 
                 let response = PhoneCallResponse.deserialize(responseData)
-                if (response.callType == "active") {
-                    session.state = "active"
-                    session.startTime = DateTime.nowUTC().toUnixTimeStamp().toMilliseconds()
-                    session.signalBars = 4
-
+                if (response.callType == "active" && this.isCallActivated(session)) {
+                    // The phoneCall update got here first and the engine is running on what it
+                    // carried; do not rewrite the session under it.
+                    Hilog.info(0, "CjTelegram", "[CallService] confirmCall reply for the call that is already active, ignored")
+                } else if (response.callType == "active") {
                     // 版本协商兜底：accepted 推送未解出版本时，用 active 响应回显的 protocol
                     if (session.protocolVersion.size == 0 && response.libraryVersions.size > 0) {
                         let chosen = this.pickImplementedVersion(response.libraryVersions)
@@ -1348,9 +1355,7 @@ public class CallService {
                     storeConnectionsFromResponse(session, response)
 
                     Hilog.info(0, "CjTelegram", "[CallService] >>> CALL CONFIRMED AND ACTIVE! <<<")
-                    this.startCallTimer(session)
-                    // Phase K10: 启动 VoIP 引擎
-                    this.startVoipEngine(session)
+                    let _ = this.activateCall(session, "confirmCall reply")
                 } else {
                     // confirmCall 成功但服务器返回的不是 active 状态（可能是 accepted）
                     // 等待 phoneCall(active) 推送到来
@@ -1361,13 +1366,8 @@ public class CallService {
                         waitCount = waitCount + 1
                     }
                     if (session.state == "confirming") {
-                        session.state = "active"
-                        session.startTime = DateTime.nowUTC().toUnixTimeStamp().toMilliseconds()
-                        session.signalBars = 4
                         Hilog.info(0, "CjTelegram", "[CallService] Call active (confirmCall sent successfully)")
-                        this.startCallTimer(session)
-                        // Phase K10: 启动 VoIP 引擎
-                        this.startVoipEngine(session)
+                        let _ = this.activateCall(session, "confirmCall sent, no phoneCall update")
                     }
                 }
             } else {
@@ -1485,12 +1485,7 @@ public class CallService {
                     let keyPlusGA = ByteUtils.concat2(key, gA)
                     session.keyEmoji = generateKeyEmojiFromHash(SHA256.hash(keyPlusGA))
                     Hilog.info(0, "CjTelegram", "[CallService] doAcceptCall: shared key computed (${key.size}B), state → active")
-                    session.state = "active"
-                    session.startTime = DateTime.nowUTC().toUnixTimeStamp().toMilliseconds()
-                    session.signalBars = 4
-                    this.startCallTimer(session)
-                    // Phase K10: 启动 VoIP 引擎
-                    this.startVoipEngine(session)
+                    let _ = this.activateCall(session, "acceptCall reply")
                 } else {
                     // phone.acceptCall 响应通常是 phoneCallAccepted（对方尚未 confirmCall）
                     // 共享密钥将在收到 phoneCall active 推送时计算（使用 session.dhA / dhP）
@@ -1861,6 +1856,8 @@ public class CallService {
         session.peerAvatarPath = resolvedAvatarPath
         session.isVideo = isVideo
         session.isLocalVideoEnabled = isVideo
+        // Same default as an outgoing call: loudspeaker for video, earpiece for voice.
+        session.isSpeaker = isVideo
         session.isOutgoing = false
         session.state = "ringing"
         session.dhGAHash = gAHash
@@ -2487,6 +2484,57 @@ public class CallService {
         }
     }
 
+    /** Whether `session` is the call activateCall has already made active. */
+    private func isCallActivated(session: CallSession): Bool {
+        var activated = false
+        synchronized(this._callSessionMonitor) {
+            activated = match (this._activatedCall) {
+                case Some(a) => refEq(a, session)
+                case None => false
+            }
+        }
+        return activated
+    }
+
+    /**
+     * The one place a call becomes active: stamps the session, starts the call timer and starts
+     * the media engine. Returns whether this caller was the one that did it.
+     *
+     * A call can reach "active" by more than one route, and two of them can fire for the same
+     * call: the reply to phone.confirmCall / phone.acceptCall, and the phoneCall update the server
+     * sends (parsed, or found by the raw scan). Each route used to start an engine of its own. The
+     * second engine replaced `_voipContext`, and the first one was left running, with its own
+     * microphone capture and playout, and was never stopped. So the first route to arrive claims
+     * the call here and every later one returns.
+     *
+     * A call that has already ended is refused as well: a phoneCall update can still arrive after
+     * a hang-up, and must not open the microphone again.
+     */
+    private func activateCall(session: CallSession, via: String): Bool {
+        var claimed = false
+        synchronized(this._callSessionMonitor) {
+            let already = match (this._activatedCall) {
+                case Some(a) => refEq(a, session)
+                case None => false
+            }
+            if (!already && session.state != "terminated") {
+                this._activatedCall = Some(session)
+                session.state = "active"
+                session.startTime = DateTime.nowUTC().toUnixTimeStamp().toMilliseconds()
+                session.signalBars = 4
+                claimed = true
+            }
+        }
+        if (!claimed) {
+            Hilog.info(0, "CjTelegram", "[CallService] activateCall(${via}) callId=${session.callId}: not activated, already active or ended (state=${session.state})")
+            return false
+        }
+        Hilog.info(0, "CjTelegram", "[CallService] activateCall(${via}) callId=${session.callId}: call is active, starting the media engine")
+        this.startCallTimer(session)
+        this.startVoipEngine(session)
+        return true
+    }
+
     /**
      * 启动 VoIP 引擎 — 当通话进入 active 状态时调用
      * 
@@ -2495,6 +2543,8 @@ public class CallService {
      * 2. 注册信令数据回调 (MTProto → tgcalls)
      * 3. 注册 tgcalls 状态回调
      * 4. 启动引擎
+     *
+     * Only activateCall calls this: it is what guarantees one engine per call.
      */
     private func startVoipEngine(session: CallSession): Unit {
         Hilog.info(0, "CjTelegram", "[CallService] >>>>>> startVoipEngine callId=${session.callId} isVideo=${session.isVideo} sym=[vo=${TgCallsLib._has_video_output},sc=${TgCallsLib._has_switch_camera},rm=${TgCallsLib._has_remote_media_state_cb},lv=${TgCallsLib._has_local_video_output}] <<<<<<")
