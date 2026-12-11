@@ -12,6 +12,7 @@
 //   attachLocation.action  ArkTS → 仓颉 dispatchEvent：{action:'sendCurrent'|'sendLive'|
 //                          'sendVenue'|'search'|'retry', seconds?, id?, query?}
 import { registerArkFunc, dispatchEvent } from 'libohos_app_cangjie_entry.so';
+import { OverlayListeners } from '../OverlayListeners';
 
 export interface AttachVenue {
   id: string;
@@ -42,10 +43,14 @@ export interface AttachLocationUpdate {
 
 type AttachLocationListener = (u: AttachLocationUpdate, raw: string) => void;
 
-let gListener: AttachLocationListener | null = null;
+const gListeners: OverlayListeners<AttachLocationListener> = new OverlayListeners<AttachLocationListener>();
 
-export function setAttachLocationUpdateListener(l: AttachLocationListener | null): void {
-  gListener = l;
+export function addAttachLocationUpdateListener(l: AttachLocationListener): number {
+  return gListeners.add(l);
+}
+
+export function removeAttachLocationUpdateListener(token: number): void {
+  gListeners.remove(token);
 }
 
 interface LocationActionPayload {
@@ -69,8 +74,9 @@ export function registerAttachLocation(): void {
   registerArkFunc('attachLocation.update', (arg: string, onResult: (r: string) => void): void => {
     try {
       const u: AttachLocationUpdate = JSON.parse(arg) as AttachLocationUpdate;
-      if (gListener != null) {
-        gListener(u, arg);
+      const l: AttachLocationListener | null = gListeners.current();
+      if (l !== null) {
+        l(u, arg);
       }
     } catch (_e) {
       // 畸形 payload 忽略

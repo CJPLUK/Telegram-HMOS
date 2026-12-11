@@ -62,9 +62,8 @@ export struct AttachPhotoGrid {
         kinds.push(video ? 'video' : 'photo');
       }
     }
-    if (paths.length > 0) {
+    if (paths.length > 0 && resolveAttachPick(paths, kinds)) {
       this.selectedUris = [];
-      resolveAttachPick(paths, kinds);
     }
   }
 
