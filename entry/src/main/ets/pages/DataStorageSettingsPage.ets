@@ -1,4 +1,5 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { themedPage } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 import { dispatchEvent } from 'libohos_app_cangjie_entry.so';
 
@@ -17,6 +18,8 @@ const DATA_STORAGE_SHOWN_EVENT = 'settings.dataStorage.shown';
 
 @Component
 struct DataStorageSettingsPageShell {
+  // The app's resolved light/dark state; see router/PageColorScope.ets.
+  @StorageProp('globalDarkMode') appDark: boolean = false;
   // CTL-SHARED-003: push 转场位移/遮罩(由 CustomTransition 驱动)
   @State ctTransX: number = 0;
   @State ctTransY: number = 0;
@@ -25,12 +28,14 @@ struct DataStorageSettingsPageShell {
   build() {
     NavDestination() {
       Stack() {
-      CJHybridComponent({
-        library: 'ohos_app_cangjie_entry',
-        component: 'DataStorageSettingsPage'
-      })
-        .width('100%')
-        .height('100%');
+      WithTheme(themedPage(this.appDark)) {
+        CJHybridComponent({
+          library: 'ohos_app_cangjie_entry',
+          component: 'DataStorageSettingsPage'
+        })
+          .width('100%')
+          .height('100%');
+      }
         if (this.ctDim > 0.001) {
           Column()
             .width('100%')

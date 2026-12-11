@@ -1,4 +1,5 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { FIXED_LIGHT_PAGE } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 import { window } from '@kit.ArkUI';
 import { dispatchEvent, registerArkFunc } from 'libohos_app_cangjie_entry.so';
@@ -44,13 +45,15 @@ struct UserProfilePageShell {
   build() {
     NavDestination() {
       Stack() {
-      CJHybridComponent({
-        library: 'ohos_app_cangjie_entry',
-        component: 'UserProfilePage'
-      })
-        .width('100%')
-        .height('100%')
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP]);
+      WithTheme(FIXED_LIGHT_PAGE) {
+        CJHybridComponent({
+          library: 'ohos_app_cangjie_entry',
+          component: 'UserProfilePage'
+        })
+          .width('100%')
+          .height('100%')
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP]);
+      }
         if (this.ctDim > 0.001) {
           Column()
             .width('100%')

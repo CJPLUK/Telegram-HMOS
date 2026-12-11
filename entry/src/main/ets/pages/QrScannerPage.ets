@@ -1,4 +1,5 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { FIXED_LIGHT_PAGE } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 import { publishScanSurface, clearScanSurface, setScanPageVisible } from '../interop/impls/ScanCameraImpl';
 
@@ -40,12 +41,14 @@ struct QrScannerPageShell {
             .width(this.camWidth)
             .height(this.camHeight);
         }
-      CJHybridComponent({
-        library: 'ohos_app_cangjie_entry',
-        component: 'QrScannerPage'
-      })
-        .width('100%')
-        .height('100%');
+      WithTheme(FIXED_LIGHT_PAGE) {
+        CJHybridComponent({
+          library: 'ohos_app_cangjie_entry',
+          component: 'QrScannerPage'
+        })
+          .width('100%')
+          .height('100%');
+      }
         if (this.ctDim > 0.001) {
           Column()
             .width('100%')

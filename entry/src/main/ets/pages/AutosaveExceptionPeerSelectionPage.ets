@@ -1,4 +1,5 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { themedPage } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 
 // iOS peer selection is presented as a rounded modal sheet above the source page.
@@ -9,6 +10,8 @@ export function autosaveExceptionPeerSelectionPageBuilder() {
 
 @Component
 struct AutosaveExceptionPeerSelectionPageShell {
+  // The app's resolved light/dark state; see router/PageColorScope.ets.
+  @StorageProp('globalDarkMode') appDark: boolean = false;
   // CTL-SHARED-003: push 转场位移/遮罩(由 CustomTransition 驱动)
   @State ctTransX: number = 0;
   @State ctTransY: number = 0;
@@ -18,14 +21,16 @@ struct AutosaveExceptionPeerSelectionPageShell {
   build() {
     NavDestination() {
       Stack() {
-      CJHybridComponent({
-        library: 'ohos_app_cangjie_entry',
-        component: 'AutosaveExceptionPeerSelectionPage'
-      })
-        .width('100%')
-        .height('100%')
-        .borderRadius({ topLeft: 10, topRight: 10 })
-        .clip(true);
+      WithTheme(themedPage(this.appDark)) {
+        CJHybridComponent({
+          library: 'ohos_app_cangjie_entry',
+          component: 'AutosaveExceptionPeerSelectionPage'
+        })
+          .width('100%')
+          .height('100%')
+          .borderRadius({ topLeft: 10, topRight: 10 })
+          .clip(true);
+      }
         if (this.ctDim > 0.001) {
           Column()
             .width('100%')

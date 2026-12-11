@@ -1,4 +1,5 @@
 import { CJHybridComponent } from '@cangjie/cjhybridcomponent';
+import { FIXED_LIGHT_PAGE } from '../router/PageColorScope';
 import { CustomTransition } from '../router/CustomTransition';
 
 // route_map buildFunction for "DeviceAccessPage": 薄 ArkTS NavDestination 壳，内嵌仓颉页。
@@ -17,12 +18,14 @@ struct DeviceAccessPageShell {
   build() {
     NavDestination() {
       Stack() {
-      CJHybridComponent({
-        library: 'ohos_app_cangjie_entry',
-        component: 'DeviceAccessPage'
-      })
-        .width('100%')
-        .height('100%');
+      WithTheme(FIXED_LIGHT_PAGE) {
+        CJHybridComponent({
+          library: 'ohos_app_cangjie_entry',
+          component: 'DeviceAccessPage'
+        })
+          .width('100%')
+          .height('100%');
+      }
         if (this.ctDim > 0.001) {
           Column()
             .width('100%')
