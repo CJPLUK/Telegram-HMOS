@@ -11,36 +11,11 @@ import ohos_app_cangjie_entry.services.*
 import ohos_app_cangjie_entry.providers.getSettingsDataProvider
 import ohos_app_cangjie_entry.core.storage.getAuthStorage
 import ohos_app_cangjie_entry.core.mtproto.*
-import ohos_app_cangjie_entry.interop.{subscribe, callArk}
 // 全局引用，用于跨页面更新聊天列表（ChatRoomPage 返回时更新 lastMessage 和 unreadCount）
 private var _chatListVMRef: Option<ChatListViewModel> = None
 
 public func registerChatListVM(vm: ChatListViewModel) {
     _chatListVMRef = Some(vm)
-    ensureMainTabBackSubscription()
-}
-
-// 系统返回键：MainTabPage.ets onBackPressed 同步派发 mainTabPage.backPressed。Chats 处于归档视图时
-// 返回主列表（iOS 归档是压栈的 ChatListController，返回即 pop 回根列表），并同步回调
-// mainTab.backHandled 告知 ArkTS 已消费；否则不回调，ArkTS 照旧整应用退后台。
-let MAIN_TAB_BACK_EVENT: String = "mainTabPage.backPressed"
-let MAIN_TAB_BACK_HANDLED: String = "mainTab.backHandled"
-var _mainTabBackSubscribed: Bool = false
-
-func ensureMainTabBackSubscription(): Unit {
-    if (_mainTabBackSubscribed) { return }
-    _mainTabBackSubscribed = true
-    subscribe(MAIN_TAB_BACK_EVENT, { _p: String =>
-        match (_chatListVMRef) {
-            case Some(vm) =>
-                if (vm.currentFolderId != 0) {
-                    Hilog.info(0, "CjTelegram", "[ArchiveTrace] system back leaves archive")
-                    callArk(MAIN_TAB_BACK_HANDLED, "{}")
-                    launch { vm.setCurrentFolder(0) }
-                }
-            case None => ()
-        }
-    })
 }
 
 public func getChatListVM(): Option<ChatListViewModel> {

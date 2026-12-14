@@ -29,12 +29,12 @@ import ohos_app_cangjie_entry.services.getRealAuthService
 import ohos_app_cangjie_entry.core.services.{getTelegramCore_AccountManagerService, addAccountSwitchListenerWithId, removeAccountSwitchListener}
 import ohos_app_cangjie_entry.providers.NoticesDataProvider
 import ohos_app_cangjie_entry.viewmodels.getChatListVM
+import ohos_app_cangjie_entry.interop.{subscribe, callArk}
 import ohos_app_cangjie_entry.services.getChatListProjection
 import ohos_app_cangjie_entry.services.triggerHaptic
 import ohos_app_cangjie_entry.models.ChatFolder
 import std.collection.ArrayList
 import ohos_app_cangjie_entry.app.{getDeepLinkRouter, getPendingDeepLink, clearPendingDeepLink}
-import ohos_app_cangjie_entry.components.SearchBar
 import ohos_app_cangjie_entry.components.OverlayStatusView
 import ohos_app_cangjie_entry.components.{getCallV2IconRes, getCallV2BgColor, getAvatarGradTop, getAvatarGradBottom, getAvatarColorIdxByName, getCallerInitial, getIncomingCallTypeText}
 import ohos_app_cangjie_entry.components.DialogHost
@@ -85,7 +85,7 @@ public class TabToolbarModel {
  * （ViewController.present → window.present / presentInGlobalOverlay），dim 与面板盖住 tab bar。
  * 这里的 tab bar 是 Tabs 之后的兄弟节点，页内浮层天然画在它下面（Copy/Share、Cancel 被遮）。
  * 被托管页在浮层根节点 onAppear/onDisAppear 上报，宿主据计数把 Tabs 抬到 tab bar 之上；
- * 与 fireCallsNewCallRequest 同款「模块级处理器注册 + 触发」通道。
+ * 「模块级处理器注册 + 触发」通道（同 ContactListPage.fireContactsSearchDeactivate）。
  */
 private var _tabModalOverlayDepth: Int64 = 0
 private var _tabModalOverlayHandler: Option<(Bool) -> Unit> = None
@@ -103,6 +103,36 @@ public func reportTabModalOverlay(shown: Bool): Unit {
 private func registerTabModalOverlayHandler(handler: (Bool) -> Unit): Unit {
     _tabModalOverlayHandler = Some(handler)
     handler(_tabModalOverlayDepth > 0)
+}
+
+/**
+ * System back on the tab host.
+ *
+ * The ArkTS shell (ets/pages/MainTabPage.ets onBackPressed) dispatches MAIN_TAB_BACK_PRESSED and
+ * sends the app to the background unless a handler answers MAIN_TAB_BACK_CONSUMED before the
+ * dispatch returns. The tab host is the one place that knows every state a back press should
+ * leave first (an active search, the Archive folder), so it owns the single subscription and
+ * decides the order; the live MainTabPage registers itself as the handler. The subscription is
+ * made once because the event channel has no unsubscribe.
+ */
+let MAIN_TAB_BACK_PRESSED: String = "mainTabPage.backPressed"
+let MAIN_TAB_BACK_CONSUMED: String = "mainTab.backHandled"
+private var _mainTabBackHandler: Option<() -> Bool> = None
+private var _mainTabBackSubscribed: Bool = false
+
+private func registerMainTabBackHandler(handler: () -> Bool): Unit {
+    _mainTabBackHandler = Some(handler)
+    if (_mainTabBackSubscribed) { return }
+    _mainTabBackSubscribed = true
+    subscribe(MAIN_TAB_BACK_PRESSED, { _: String =>
+        match (_mainTabBackHandler) {
+            case Some(h) =>
+                if (h()) {
+                    callArk(MAIN_TAB_BACK_CONSUMED, "{}")
+                }
+            case None => ()
+        }
+    })
 }
 
 /**
@@ -207,18 +237,11 @@ public class MainTabPage {
     // TC-0018 返修（diag-suite_session_shell-TC-0018.md §A1）：搜索归属状态 —— 对位源侧
     // currentController?.tabBarActivateSearch() 的"当前选中 tab 虚分派"（TabBarController.swift:
     // 255-265）。-1 = 无搜索激活；>=0 = 该 index 对应 tab 的搜索处于激活态。
-    // 唯一写入点：activateSearchOnCurrentTab() / deactivateSearchOnCurrentTab()。
+    // 写入点：各 tab 页的 onSearchVisibilityChange(true) / deactivateSearchOnCurrentTab()。
     // 边界：currentIndex 在整条搜索路径上不得被写入（对位源侧 selectedIndex 全程不变）。
     @State var searchActiveIndex: Int32 = -1
-    // 浮动 tab bar 行的实测宽度（vp），用于把行的响应区收窄到胶囊与搜索钮本身。
+    // 浮动 tab bar 行的实测宽度（vp），用于把行的响应区收窄到 tab 胶囊本身。
     @State var floatingTabBarWidth: Float64 = 0.0
-
-    // TC-0075 返修（diag-suite_settings_root-TC-0075.md 修法 M1b）：tab bar 搜索槽激活态下
-    // 胶囊内的输入框文本，对位源侧胶囊内 SearchBarNode 的文本状态（TabBarComponent.swift:
-    // 135-172）。裸字段引用，直接传给子组件 @Prop 即可（D-125 合规，不需要镜像字段）。
-    // 唯一写入点两处：searchTabBuilder() 激活支的 onChange 回调；
-    // deactivateSearchOnCurrentTab() 开头置空（对位源侧退出时销毁 searchBarNode）。
-    @State var tabBarSearchQuery: String = ""
 
     // F1 修法（diag-suite_settings_root-TC-0076.md 修法 M1-a）：软键盘高度（vp），对位源侧
     // `ContainerViewLayout.inputHeight`。由 `ensureLoaded()` 注册的 `KeyboardHeightChange`
@@ -268,10 +291,7 @@ public class MainTabPage {
         return this.logicalTabIndex(this.currentIndex) == logicalIndex
     }
 
-    // 搜索态切换统一入口。TC-0075 返修（diag-suite_settings_root-TC-0075.md 修法 M1a）：
-    // 不再把整条 tab bar 平移出屏底——源侧无此对应物（源侧从不隐藏 tab bar 进搜索态），
-    // 同职责代码是 TabBarComponent.swift:859-864 的槽内形变，见 searchTabBuilder()/
-    // floatingTabBar() 的两态实现（修法 M1c/M1d）。
+    // 搜索态切换统一入口。
     private func setSearchOverlay(visible: Bool): Unit {
         this.searchOverlayVisible = visible
     }
@@ -314,6 +334,7 @@ public class MainTabPage {
         if (this.loaded) { return }
         this.loaded = true
         registerTabModalOverlayHandler({ active: Bool => this.tabModalOverlayActive = active })
+        registerMainTabBackHandler({ => this.handleSystemBack() })
         // 通讯录同步的启动触发点（iOS DeviceContactDataManager 同样延后几秒再读）。
         // 未授权或“Sync Contacts”关闭时直接返回；通讯录没变时不上传。
         let _ = spawn {
@@ -927,45 +948,39 @@ public class MainTabPage {
     }
 
     /**
-     * TC-0018 返修（§A2）：搜索圆钮按当前选中 tab 分派，对位
-     * `TabBarController.swift:255-259` `activateSearch: { self.currentController?.tabBarActivateSearch() }`。
-     * 不修改 currentIndex —— 源侧 activate/deactivate 全程不写 selectedIndex。
+     * System back on the tab host: returns true when the press was used to leave a state of the
+     * host, false to let the shell send the app to the background.
+     *
+     * An active search comes first. It covers the whole tab, so before this it could only be
+     * left with its own close button, and the back gesture put the app in the background with the
+     * search still open. After that, the Archive folder of the chat list returns to the main list.
+     * The state changes are posted with launch, as the handler runs inside the shell's dispatch.
      */
-    private func activateSearchOnCurrentTab(): Unit {
-        // 幂等边界：已激活则不重复 activate（对位源侧 isActive 已为 true 时按钮呈关闭态）
-        if (this.searchActiveIndex >= 0) { return }
-        let logicalIndex = this.logicalTabIndex(this.currentIndex)
-        if (logicalIndex == 0) {
-            // ContactsController.tabBarActivateSearch()。ContactListPage 是独立可路由的
-            // @HybridComponentEntry 页面，externalSearchVisible 走模块级处理器通道
-            // （ContactListPage.cj: fireContactsSearchActivate），非 @Prop。
-            this.searchActiveIndex = 0
-            this.setSearchOverlay(true)
-            fireContactsSearchActivate()
-        } else if (logicalIndex == 1) {
-            // CallListController.tabBarActivateSearch() -> beginCallImpl()：一次性命令，
-            // 不进入搜索形变态（源侧 Calls 无 tabBarDeactivateSearch 覆写）。CallHistoryPage
-            // 同样是独立可路由页面，走模块级处理器通道（CallHistoryPage.cj: fireCallsNewCallRequest）。
-            fireCallsNewCallRequest()
-        } else if (logicalIndex == 2) {
-            // ChatListController.tabBarActivateSearch()
-            this.searchActiveIndex = 2
-            this.setSearchOverlay(true)
-        } else if (logicalIndex == 3) {
-            // PeerInfoScreen.tabBarActivateSearch() -> controllerNode.activateSearch()
-            this.searchActiveIndex = 3
-            this.setSearchOverlay(true)
+    private func handleSystemBack(): Bool {
+        if (this.searchActiveIndex >= 0) {
+            launch { this.deactivateSearchOnCurrentTab() }
+            return true
         }
+        match (getChatListVM()) {
+            case Some(vm) =>
+                if (vm.currentFolderId != 0) {
+                    launch { vm.setCurrentFolder(0) }
+                    return true
+                }
+            case None => ()
+        }
+        return false
     }
 
     /**
-     * TC-0018 返修（§A4）：退出搜索只关搜索、不动 tab，对位 `TabBarComponent.swift:917-922`
-     * （X 关闭）与 `:552-554`（搜索态下手势结束于 tab 区）—— 两条路径都只调
-     * `component.search?.deactivate()`，不触碰选中项。
+     * Leaves the search of whichever tab has one open, without changing the selected tab.
+     *
+     * Each tab's search field belongs to its page (Chats, Contacts and Settings draw it at the
+     * top of their own search surface and keep the query). The host only records which tab is
+     * searching, hides the tab bar meanwhile, and tells the page when the search ends from
+     * outside it (system back).
      */
     private func deactivateSearchOnCurrentTab(): Unit {
-        // TC-0075 返修（修法 M1b）：退出搜索先清空胶囊文本，对位源侧退出时销毁 searchBarNode。
-        this.tabBarSearchQuery = ""
         // Contacts（index 0）走模块级处理器通道，需显式通知子组件复位自身搜索态
         // （对位 ContactsController.tabBarDeactivateSearch()）；Chats/Settings 走 @Prop，
         // 会随 searchActiveIndex 变化自动重新渲染，无需额外通知。
@@ -996,14 +1011,7 @@ public class MainTabPage {
     }
 
     private func selectPrimaryTab(logicalIndex: Int32): Unit {
-        // TC-0018 返修（§A4）：搜索态下点 tab 区只退出搜索、不切 tab、不触发选中弹跳
-        // （对位源侧退出路径全程不碰选中项）。放在既有 retap 判断之前。
-        if (this.searchActiveIndex >= 0) {
-            this.deactivateSearchOnCurrentTab()
-            return
-        }
-        // TC-0077 返修（修法1b）：源侧 debug 计数器跑在 itemSelected 闭包最前面（仅次于
-        // 上面的搜索早退），早于"重按当前 tab → scrollToTop"的分派——必须放在这里，放到
+        // TC-0077 返修（修法1b）：源侧 debug 计数器跑在 itemSelected 闭包最前面，早于"重按当前 tab → scrollToTop"的分派——必须放在这里，放到
         // retap 早退之后连点将永远数不到 2。逐句对位 TabBarController.swift:163-179。
         let nowMono = MonoTime.now()
         // 相邻间隔 > 0.4s ⇒ 断链，连击串从头起算（对位 if debugTapCounter.0 < timestamp - 0.4）
@@ -1933,148 +1941,44 @@ public class MainTabPage {
         return if (this.showCallsTab) { 260.0 } else { 195.0 }
     }
 
-    @Builder
-    func searchTabBuilder() {
-        // TC-0075 返修（diag-suite_settings_root-TC-0075.md 修法 M1c）：搜索槽两态形变，
-        // 对位 TabBarComponent.swift:101-215（同一 NavigationSearchView 的 isActive 两态，
-        // 不是两个控件）。
-        if (this.searchActiveIndex == 0) {
-            // 人工反馈 #2：Contacts 页自带导航栏内嵌搜索框（ContactListPage.cj SearchBar，
-            // 带 Cancel），激活时 tab 栏不再长出第二个胶囊输入框 + ✕（原先两个框同时抢焦点，
-            // 且搜索完成后胶囊不会自行收起）。tab 四项仍按搜索态让位，退出由页内 Cancel 走
-            // onSearchVisibilityChange(false) → deactivateSearchOnCurrentTab()。
-            Row {}
-                .width(100.percent)
-                .height(56)
-        } else if (this.searchActiveIndex >= 0) {
-            // 激活支：胶囊（认领自 SearchBar 的 inlineNavigation 形态）+ 右侧 48pt 圆形关闭钮，
-            // 对位 :135-172（SearchBarNode fieldStyle .inlineNavigation）与 :179-215（关闭钮）。
-            Row {
-                Column {
-                    SearchBar(
-                        loading: false,
-                        backArrow: false,
-                        text: this.tabBarSearchQuery,
-                        hint: trSource("Search"),
-                        inlineNavigation: true,
-                        inputId: "tabbar_search_input",
-                        showCancel: false,
-                        onChange: { value: String =>
-                            this.tabBarSearchQuery = value
-                        }
-                    )
-                }
-                .layoutWeight(1)
-                .margin(right: 8)
-                // 对位 PeerInfoScreen.swift:5169 searchBarNode.activate()：挂载后聚焦，
-                // 沿用本仓已验证的「挂载钩子里 requestFocus」范式（SettingsPage.cj 既有先例）。
-                .onAppear({ =>
-                    FocusControl.requestFocus("tabbar_search_input")
-                })
-
-                Column {
-                    // 源侧该 ✕ 是运行时画的两条圆头交叉线（无 asset）；本工程无 Shape/Path/
-                    // Canvas 用例，改用同形矢量资源 nav_ic_close 是同类替代，非字形降级
-                    // （CountrySelectionPage.cj / TelegramNavBar.cj 已消费同一资源）。
-                    Image(@r(app.media.nav_ic_close))
-                        .width(28)
-                        .height(28)
-                        .fillColor(this.presentation.textColor)
-                }
-                .width(48)
-                .height(48)
-                .justifyContent(FlexAlign.Center)
-                .alignItems(HorizontalAlign.Center)
-                .borderRadius(24)
-                .backgroundColor(this.presentation.navBarColor)
-                .onClick({ _ =>
-                    this.deactivateSearchOnCurrentTab()
-                })
-            }
-            .width(100.percent)
-            .height(56)
-        } else {
-            // 静息支：保持现状。
-            Row {
-                Column {
-                    Image(@r(app.media.clist_ic_search))
-                        .width(27)
-                        .height(27)
-                        .fillColor(this.presentation.textColor)
-                }
-                .width(56)
-                .height(56)
-                .justifyContent(FlexAlign.Center)
-                .alignItems(HorizontalAlign.Center)
-                .backgroundColor(this.presentation.navBarColor)
-                .borderRadius(28)
-            }
-            .width(56)
-            .height(56)
-            .justifyContent(FlexAlign.Center)
-            .alignItems(VerticalAlign.Center)
-            .onClick({ _ =>
-                this.activateSearchOnCurrentTab()
-            })
-        }
-    }
-
+    /**
+     * The floating tab bar: the capsule of tab items, centred at the bottom of the screen.
+     *
+     * It is not built while a tab is searching (see mainNavContent): the page's own search
+     * surface takes the whole screen, with its field at the top.
+     */
     @Builder
     func floatingTabBar() {
         Row {
-            // TC-0075 返修（修法 M1d）：搜索激活时四项让位，只渲染占满整行的搜索槽，
-            // 对位 TabBarComponent.swift:859-864（tabs 块收缩到屏外，零可见像素、零命中）。
-            // 用 if 摘除而非 opacity/visibility/负 margin（D-149：opacity(0) 不摘除命中测试）。
-            if (this.searchActiveIndex < 0) {
-                Stack(alignContent: Alignment.End) {
-                    Row {}
-                        .width(this.tabItemsWidth())
-                        .height(56)
-                        .backgroundColor(this.presentation.navBarColor)
-                        .borderRadius(28)
-                    Row {
-                        this.contactsTabBuilder()
-                        if (this.showCallsTab) {
-                            this.callsTabBuilder()
-                        }
-                        this.chatsTabBuilder()
-                        this.settingsTabBuilder()
-                    }
+            Stack(alignContent: Alignment.End) {
+                Row {}
                     .width(this.tabItemsWidth())
                     .height(56)
-                    .clip(false)
+                    .backgroundColor(this.presentation.navBarColor)
+                    .borderRadius(28)
+                Row {
+                    this.contactsTabBuilder()
+                    if (this.showCallsTab) {
+                        this.callsTabBuilder()
+                    }
+                    this.chatsTabBuilder()
+                    this.settingsTabBuilder()
                 }
+                .width(this.tabItemsWidth())
+                .height(56)
                 .clip(false)
             }
-
-            this.searchTabBuilder()
+            .clip(false)
         }
         .width(100.percent)
         .height(72)
         .padding(left: 16, right: 16, bottom: 8)
-        // F1 修法 round2（diag-suite_settings_root-TC-0076.md 修法 M1-b，round1 被 review 判定
-        // 机制大概率无效后重做，D-162）：搜索激活且键盘拉起时，tab bar 自己抬到键盘之上（对位
-        // TabBarContollerNode.swift:207-210，仅搜索激活态取 inputHeight + 8.0 分支）。round1 把
-        // 键盘位移量塞进这个已 `.height(72)` 定高 Row 的 `.padding(bottom:)`——
-        // cj-layout-development-overview.md:37「设置了固定的 width/height 时，组件内容大小 =
-        // 固定值 - padding」，padding 只会从 72 定高里往内扣，扣不出键盘那么大的位移，盒子本身
-        // 位置不变（组件区域仍是原来 72 高、贴在屏底的那块）。改用 `.margin(bottom:)`：同文档
-        // 38 行「组件通过 margin 设置外边距时，组件布局边界 = 组件区域 + margin」——margin 加在
-        // 盒子外部、不吃盒子内部尺寸；宿主 `mainNavContent()` 的 `Column { floatingTabBar() }`
-        // 无显式 height（随子节点盒 + margin 撑开），其父 `Stack(alignContent: Bottom)` 按这个
-        // 撑开后的布局边界贴底对齐，margin 越大整个盒子被推得越高——真正移动的是盒子本身，不是
-        // 内容在盒子里的分布。72 定高与 8 基线 padding 原样保留（round1 静息态 review 已通过，
-        // 本轮 scope 只换键盘位移量的落点，不引入静息态布局变化）。参照 components/ContextMenu.cj
-        // 的 `bottomInset` 用法（该卡片容器不设显式 height，直接吃 `.padding(bottom:)`——同一份
-        // 文档同一条规则的另一面：没有固定尺寸时 padding 才会撑大盒子，这里改走 margin 是因为
-        // 本盒子必须保留固定 72 高，两者手法不同但依据同一条文档语义）。
         // 底部安全区：本仓是沉浸式窗口（EntryAbility.applyImmersiveWindowLayout() 全局
-        // setWindowLayoutFullScreen(true)），窗口内容一直铺到屏幕物理下沿，tab bar 只有 8vp
-        // 基线 padding ⇒ 在有底部导航指示条的机型上紧贴屏底、与指示条重叠。位移必须走 margin
+        // setWindowLayoutFullScreen(true)），窗口内容一直铺到屏幕物理下沿。位移必须走 margin
         // 而不是 padding：本盒子是 .height(72) 定高，padding 只会从 72 里往内扣、盒子不动
-        // （依据同上文这段既有论证）。键盘抬升与安全区是两个独立位移，相加。
-        .margin(bottom: getSafeAreaBottom() + (if (this.searchActiveIndex >= 0 && this.keyboardInset > 0.0) { this.keyboardInset } else { 0.0 }))
-        .justifyContent(FlexAlign.SpaceBetween)
+        // （cj-layout-development-overview.md:37-38）。
+        .margin(bottom: getSafeAreaBottom())
+        .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Bottom)
         .responseRegion(this.floatingTabBarRegions())
         .onAreaChange({ _: Area, newArea: Area =>
@@ -2083,10 +1987,10 @@ public class MainTabPage {
     }
 
     /**
-     * 浮动 tab bar 的命中区只覆盖可见控件：左侧 tab 胶囊 + 右侧搜索圆钮（搜索激活时为整条
-     * 搜索胶囊）。行本身是满宽 72vp 的透明容器，此前整条都吞触摸，贴在 tab bar 上方的会话行
-     * （含左滑出的 Mute/Delete/Archive 按钮）点不到。iOS TabBarComponent 只有胶囊/搜索钮
-     * 参与命中，其余区域透给下面的列表。
+     * The floating tab bar's hit area covers only what is drawn, the centred tab capsule. The
+     * row itself is a full-width, 72 vp transparent container; if it took touches, the chat rows
+     * right above the tab bar (and their swiped-out Mute/Delete/Archive buttons) could not be
+     * tapped.
      */
     func floatingTabBarRegions(): Array<Rectangle> {
         let w = this.floatingTabBarWidth
@@ -2094,14 +1998,8 @@ public class MainTabPage {
         if (w <= 0.0) {
             return [Rectangle(x: 0.0, y: 0.0, width: 100.percent, height: 100.percent)]
         }
-        if (this.searchActiveIndex >= 0) {
-            return [Rectangle(x: 16.0, y: top, width: w - 32.0, height: 56.0)]
-        }
-        let pillW: Float64 = if (this.showCallsTab) { 260.0 } else { 195.0 }
-        return [
-            Rectangle(x: 16.0, y: top, width: pillW, height: 56.0),
-            Rectangle(x: w - 16.0 - 56.0, y: top, width: 56.0, height: 56.0)
-        ]
+        let pillW: Float64 = this.tabItemsWidth()
+        return [Rectangle(x: (w - pillW) / 2.0, y: top, width: pillW, height: 56.0)]
     }
 
     /**
@@ -2253,8 +2151,8 @@ public class MainTabPage {
             // TC-0018 返修（§A4）：onSearchVisibilityChange 统一收敛为按 tab index 分派
             // searchActiveIndex / 退出走 deactivateSearchOnCurrentTab（不写 currentIndex）。
             // externalSearchVisible 不经构造参数传入 —— ContactListPage 是独立可路由的
-            // @HybridComponentEntry 页面，改走模块级处理器通道（见 activateSearchOnCurrentTab /
-            // deactivateSearchOnCurrentTab 内的 fireContactsSearchActivate/Deactivate）。
+            // @HybridComponentEntry 页面，改走模块级处理器通道（见 deactivateSearchOnCurrentTab
+            // 内的 fireContactsSearchDeactivate）。
             TabContent() {
                 ContactListPage(
                     onSearchVisibilityChange: { visible: Bool =>
@@ -2272,9 +2170,6 @@ public class MainTabPage {
             .tabBar(bind(this.contactsTabChrome, this))
 
             // Tab 1: Calls (通话) — Phase K5
-            // TC-0018 返修（§B4）：一次性"新建通话"命令不经构造参数传入 —— CallHistoryPage
-            // 同样是独立可路由的 @HybridComponentEntry 页面，改走模块级处理器通道
-            // （activateSearchOnCurrentTab 内的 fireCallsNewCallRequest）。
             if (this.showCallsTab) {
                 TabContent() {
                     // D-142：显式标记这是容器常驻实例，唯一允许 register 模块级"新建通话"处理器的实例。
@@ -2295,9 +2190,6 @@ public class MainTabPage {
                         }
                     },
                     externalSearchVisible: this.chatsSearchVisibleMirror,
-                    // G1/G3/E5：tab 栏搜索胶囊是 Chats 搜索态唯一获焦的输入框，查询文本必须
-                    // 下发给 ChatListPage（对位 SettingsPage 的 externalSearchQuery 同一通道）。
-                    externalSearchQuery: this.tabBarSearchQuery,
                     externalKeyboardInset: this.keyboardInset,
                     onEditModeChange: { editing: Bool => this.chatsEditing = editing }
                     // 回合合流：批量操作栏的归属是架构级二选一——我方 TC-0091 让
@@ -2323,7 +2215,6 @@ public class MainTabPage {
                         }
                     },
                     externalSearchVisible: this.settingsSearchVisibleMirror,
-                    externalSearchQuery: this.tabBarSearchQuery,
                     externalKeyboardInset: this.keyboardInset
                 )
             }
@@ -2343,12 +2234,11 @@ public class MainTabPage {
 
         // TC-0091 返修（修法 B-1）：屏底带二选一挂载——mount 级互斥，不是 opacity 切换
         // （D-149：本绑定版本无 hitTestBehavior，opacity(0) 不移除命中测试）。有 toolbar
-        // 时批量操作栏独占屏底带；否则常驻 tab bar 渲染。TC-0075 返修（修法 M1a）：搜索态
-        // 不再整条平移出屏底——两态形变已在 floatingTabBar()/searchTabBuilder() 内完成
-        // （修法 M1c/M1d），两条通道仍正交。
+        // 时批量操作栏独占屏底带；否则渲染 tab bar。While a tab is searching the tab bar is not
+        // built either: the page's search surface owns the screen and its field is at the top.
         if (this.toolbarActive) {
             this.buildBottomToolbar()
-        } else if (!this.chatsEditing) {
+        } else if (!this.chatsEditing && this.searchActiveIndex < 0) {
             Column {
                 this.floatingTabBar()
             }

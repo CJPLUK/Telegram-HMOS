@@ -24,26 +24,6 @@ import ohos.arkui.ui_context.{MeasureUtils, MeasureOptions}
 import ohos_app_cangjie_entry.app.{getSafeAreaTop, getSafeAreaBottom}
 import ohos_app_cangjie_entry.core.storage.{PresentationSnapshot, currentPresentation, PresentationStringsSnapshot, currentPresentationStrings}
 
-// TC-0018 返修（§B4）：Calls tab 新建通话一次性命令通道，对位源侧
-// CallListController.tabBarActivateSearch() -> beginCallImpl()（一次性动作，非可持续搜索态，
-// 源侧无 tabBarDeactivateSearch 覆写）。CallHistoryPage 同时是独立可路由的
-// @HybridComponentEntry 页面（SettingsPage "Recent Calls" 直接 push 零参构造），@Prop
-// 要求父组件构造时提供初值、与该零参构造路径冲突（cjpm 编译期 argc 不匹配），故不用 @Prop——
-// 改用与 ChatRoomPage.cj:24-39（requestChatSearchOnReturn/registerChatSearchHandler）同款的
-// 「模块级处理器注册 + host 触发」通道：处理器直接调用子组件自身方法，真实响应式。
-private var _callsNewCallHandler: Option<() -> Unit> = None
-
-public func fireCallsNewCallRequest(): Unit {
-    match (_callsNewCallHandler) {
-        case Some(handler) => handler()
-        case None => ()
-    }
-}
-
-private func registerCallsNewCallHandler(handler: () -> Unit): Unit {
-    _callsNewCallHandler = Some(handler)
-}
-
 // CallRecord is a plain (non-observed) class and does not implement ToString, so ForEach's default
 // key is the bare index: when the list switches All -> Missed or a row is deleted, rows at unchanged
 // indices keep their old content (and an opened swipe action). iOS diffs CallListNodeEntry by
@@ -165,14 +145,6 @@ public class CallHistoryPage {
         this.loaded = true
         this.showCallsTab = getCallListSettingsService().getShowTab()
         Hilog.info(0, "CjTelegram", "[CallHistory] onAppear — 自管理数据")
-        // TC-0018 返修（§B4）：注册"新建通话"一次性命令处理器，供 MainTabPage 的
-        // activateSearchOnCurrentTab() 在 Calls tab 上触发（fireCallsNewCallRequest()）。
-        // rework1 修复（D-142）：只有容器常驻实例（isTabHosted=true）才 register，独立
-        // routerPush 压栈打开的实例（isTabHosted 默认 false）跳过——避免其覆盖常驻实例的
-        // 绑定后又在 pop 销毁时留下悬挂闭包。
-        if (this.isTabHosted) {
-            registerCallsNewCallHandler({ => this.openNewCallSheet() })
-        }
         this.registerPhotoCallback()
         this.startSyncLoop()
         this.refreshGroupCalls()

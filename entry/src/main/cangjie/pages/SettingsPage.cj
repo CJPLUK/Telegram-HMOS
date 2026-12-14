@@ -25,6 +25,7 @@ import ohos_app_cangjie_entry.utils.safeAnimateTo
 import ohos_app_cangjie_entry.providers.NoticesDataProvider
 import kit.CoreFileKit.*
 import ohos_app_cangjie_entry.components.SelectedPhoto
+import ohos_app_cangjie_entry.components.SearchBar
 import ohos_app_cangjie_entry.interop.*
 
 @Component
@@ -97,22 +98,14 @@ public class SettingsPage {
     @StorageLink["presentation"] var presentation: PresentationSnapshot = currentPresentation()
     @StorageLink["presentationStrings"] var presentationStrings: PresentationStringsSnapshot = currentPresentationStrings()
 
-    // TC-0018 返修（§B3）：由 MainTabPage 按 searchActiveIndex == 3 传入 —— tab bar 搜索圆钮
-    // 在 Settings tab 上激活时的对位状态，对位 PeerInfoScreen.swift:7260-7266
-    // controllerNode.activateSearch()/deactivateSearch()。
+    // Settings search. It is entered from the search button in the top-right corner, left of
+    // Edit (pinnedNavButtons), and the page tells the host (MainTabPage) through this callback;
+    // the host hides the tab bar and mirrors the state back as externalSearchVisible, which it
+    // also clears when the search is left from outside the page (system back).
     public var onSearchVisibilityChange: (Bool) -> Unit = { _visible => }
-    // R-2 返修（diag-fixture-reset-searchbar-focus）：`@Watch` 侦测宿主（MainTabPage）
-    // 显式下发的搜索激活态变化，对位 SearchBarNode.swift:1274
-    // activate()/deactivate() 语义。
-    // TC-0075 返修（diag-suite_settings_root-TC-0075.md 修法 M2a/M2d）：设置页不再自建
-    // 输入框——搜索条现在是 tab bar 胶囊（认领自 MainTabPage.searchTabBuilder()），聚焦调用
-    // 随之搬到 pages/MainTabPage.cj 胶囊外包 Column 的 `.onAppear`（修法 M1c）。本 `@Watch`
-    // 回调只保留退出搜索态时的清理职责（`onExternalSearchVisibleChanged()`）。
     @Prop @Watch[onExternalSearchVisibleChanged] var externalSearchVisible: Bool
-    // TC-0075 返修（修法 M2c）：查询文本改由宿主（MainTabPage 的 tab bar 胶囊）下发受控
-    // 属性；本组件不再自持搜索文本状态（认领外置输入条语义，对位 SearchDisplayController
-    // 的 `searchBarIsExternal: true`）。
-    @Prop @Watch[onExternalSearchQueryChanged] var externalSearchQuery: String
+    // The query, typed into this page's own field at the top of the search surface.
+    @State var settingsSearchText: String = ""
     // F1 修法（diag-suite_settings_root-TC-0076.md 修法 M1-c）：宿主（MainTabPage）下发的
     // 软键盘高度（vp），对位 SettingsSearchItem.swift:551-563 `layout.insets(options: [.input])`
     // 的接收端——搜索覆盖层据此吃底部 inset，不再随整页平移被顶出屏幕。0 时行为与现状
@@ -530,8 +523,8 @@ public class SettingsPage {
     }
 
     private func matchesSearch(label: String): Bool {
-        if (this.externalSearchQuery.size == 0) { return true }
-        return label.toAsciiLower().contains(this.externalSearchQuery.toAsciiLower())
+        if (this.settingsSearchText.size == 0) { return true }
+        return label.toAsciiLower().contains(this.settingsSearchText.toAsciiLower())
     }
 
     private func showSavedSection(): Bool {
@@ -1052,22 +1045,26 @@ public class SettingsPage {
         this.searchResults = results
     }
 
-    // R-2 返修（diag-fixture-reset-searchbar-focus）：`@Watch[onExternalSearchVisibleChanged]`
-    // 的回调方法（见 `externalSearchVisible` 声明处注释）。
-    // TC-0075 返修（修法 M2c/M4c）：退出搜索态时清空结果缓存（文本归零由宿主 M1b 负责，
-    // 本组件不再自持文本）；激活搜索态时刷新最近搜索列表，对位 SettingsSearchItem.swift:
-    // 519-521 recentListNode 的默认展示时机。
+    // Leaving the search clears the query and the results; entering it refreshes the recent
+    // searches shown before anything is typed (SettingsSearchItem.swift:519-521 recentListNode).
     private func onExternalSearchVisibleChanged(): Unit {
         if (!this.externalSearchVisible) {
+            this.settingsSearchText = ""
             this.updateSearchResults("")
         } else {
             this.recentSearchEntries = getSettingsPageService().getRecentSettingsSearchEntries()
         }
+        // With the profile photo expanded the status bar has light icons for the photo behind
+        // it. The search surface is a light, opaque layer over the photo, so it takes the dark
+        // icons while it is up and hands the light ones back when it closes.
+        if (this.avatarExpanded) {
+            this.setAvatarSystemBars(!this.externalSearchVisible)
+        }
     }
 
-    // TC-0075 返修（修法 M2c）：宿主下发查询文本变化时的回调。
-    private func onExternalSearchQueryChanged(): Unit {
-        this.updateSearchResults(this.externalSearchQuery)
+    private func onSettingsSearchTextChanged(value: String): Unit {
+        this.settingsSearchText = value
+        this.updateSearchResults(value)
     }
 
     /**
@@ -1152,8 +1149,8 @@ public class SettingsPage {
             case SettingsSearchPresentation.Immediate =>
                 this.navigateImmediate(entry)
             case SettingsSearchPresentation.Dismiss =>
-                // 源侧 present(.dismiss, nil)：只退出搜索、不打开任何屏，走与 tab bar 胶囊
-                // ✕ 同一条退出通道。
+                // 源侧 present(.dismiss, nil)：只退出搜索、不打开任何屏，走与搜索框 Cancel
+                // 同一条退出通道。
                 this.onSearchVisibilityChange(false)
         }
     }
@@ -1864,6 +1861,19 @@ public class SettingsPage {
                 .backgroundColor(this.presentation.backgroundColor)
                 .opacity(this.pinnedTitleOpacity())
 
+            Text(this.userName)
+                .fontSize(this.scaledFontSize(17))
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.presentation.textColor)
+                .maxLines(1)
+                .textOverflow(TextOverflow.Ellipsis)
+                .textAlign(TextAlign.Center)
+                .width(100.percent)
+                .height(44)
+                .padding(left: 128, right: 128)
+                .margin(top: if (this.avatarExpanded) { getSafeAreaTop() + 10.0 } else { 10.0 })
+                .opacity(this.pinnedTitleOpacity())
+
             Row {
             Column {
                 Image(@r(app.media.settings_ic_qr))
@@ -1893,16 +1903,35 @@ public class SettingsPage {
                 }
             })
 
-            Text(this.userName)
-                .fontSize(this.scaledFontSize(17))
-                .fontWeight(FontWeight.Bold)
-                .fontColor(this.presentation.textColor)
-                .maxLines(1)
-                .textOverflow(TextOverflow.Ellipsis)
-                .textAlign(TextAlign.Center)
-                .layoutWeight(1)
-                .height(44)
-                .opacity(this.pinnedTitleOpacity())
+            // The title is centred on the screen, not between the buttons: there is one button
+            // on the left and two on the right.
+            Blank().layoutWeight(1)
+
+            // Search, left of Edit as on iOS: opens the settings search.
+            Column {
+                Image(@r(app.media.clist_ic_search))
+                    .width(22)
+                    .height(22)
+                    .fillColor(if (this.avatarExpanded) { 0xFFFFFFFF } else { this.presentation.textColor })
+            }
+            .width(44)
+            .height(44)
+            .borderRadius(22)
+            .backgroundColor(if (this.avatarExpanded) { 0xC0787878 } else { this.presentation.cardColor })
+            .justifyContent(FlexAlign.Center)
+            .alignItems(HorizontalAlign.Center)
+            .margin(right: 8)
+            .opacity(if (this.pressedNavBtn == "search") { 0.4 } else { 1.0 })
+            .onClick({ _ => this.onSearchVisibilityChange(true) })
+            .onTouch({ evt =>
+                match (evt.eventType) {
+                    case TouchType.Down => this.pressedNavBtn = "search"
+                    case _ =>
+                        safeAnimateTo({ => this.getUIContext() }, AnimateParam(duration: 200, curve: Curve.EaseInOut), { =>
+                            this.pressedNavBtn = ""
+                        })
+                }
+            })
 
             Text(this.presentationStrings.getOr("Common_Edit", "Edit"))
                 .fontSize(this.scaledFontSize(17))
@@ -2573,48 +2602,59 @@ public class SettingsPage {
                 this.pinnedNavButtons()
             }
 
-            // TC-0075 返修（diag-suite_settings_root-TC-0075.md 修法 M2d）：设置搜索覆盖屏，
-            // 对位 PeerInfoScreen.swift:5153-5163 把 SettingsSearchContainerNode 挂进
-            // headerNode.searchContainer（列表之上的不透明覆盖容器）。作为 Stack 最后一个
-            // 子节点，层级最高，完全遮住列表——这正是"内容区被搜索屏覆盖"的实现物。不加任何
-            // 返回/关闭控件——关闭控件唯一实现物是 tab bar 胶囊的 ✕（修法 M1c）。
+            // The settings search surface: an opaque layer over the list, last in the Stack so it
+            // covers everything (PeerInfoScreen.swift:5153-5163 searchContainer). Its own search
+            // field with Cancel is at the top, as on the Chats and Contacts tabs; the results
+            // scroll under it.
             if (this.externalSearchVisible) {
-                // M2 修法（diag-suite_settings_root-TC-0505.md）：外层包 Scroll——修复前这里
-                // 是裸 Column(height:100%)，命中数 > 13 行时视口固定高度直接把第 14 条起
-                // 静默丢出渲染树（TC-0505 附录 A 订正后的失效点 2）。最近搜索与结果列表共用
-                // 这一个滚动容器（源侧是两个互斥的 ListView，目标侧本就是下方 if/else 二选
-                // 一，包在同一个 Scroll 内即可），对位 SettingsSearchItem.swift:252/287
-                // listNode: ListView。
-                Scroll {
+                Column {
                     Column {
-                        if (this.externalSearchQuery.size == 0) {
-                            this.buildRecentSettingsSearch()
-                        } else {
-                            this.buildSearchResults()
-                        }
+                        SearchBar(
+                            loading: false,
+                            backArrow: false,
+                            text: this.settingsSearchText,
+                            hint: trSource("Search"),
+                            inputId: "settings_search_input",
+                            showCancel: true,
+                            onChange: { value: String => this.onSettingsSearchTextChanged(value) },
+                            onCancel: { => this.onSearchVisibilityChange(false) }
+                        )
                     }
                     .width(100.percent)
-                    // TC-0075 round2 返修（diag-suite_settings_root-TC-0075-round2.md 修法 M）：
-                    // 不透明底从这个内容驱动高度的盒子移到外层满屏 Scroll 上——最近搜索为空时
-                    // buildRecentSettingsSearch() 零节点产出，这个 Column 会坍缩到 1px，底色跟着
-                    // 消失，整个覆盖层不再遮挡下方设置列表。对位 SearchDisplayController
-                    // (hasBackground: true) 的 backgroundNode，其 frame 等于容器 frame、与内容量
-                    // 无关（PeerInfoScreen.swift:4961-5040）。颜色沿用 set_theme_settings 已迁移的
-                    // this.presentation.cardColor（不回退成字面量 0xFFFFFF）。
-                    // F1 修法（diag-suite_settings_root-TC-0076.md 修法 M1-c）：吃底部键盘
-                    // inset，对位 SettingsSearchItem.swift:551-563 的 insets(options:
-                    // [.input])——不在本项处理（M2 边界，归 TC-0076 B1 已立案的 inputHeight
-                    // 通道），modifier 原样保留、位置不动。内层 Column 不再显式定高
-                    // （D-162：本行 padding 现在是在给一个按内容自适应高度的盒子加底部
-                    // 内边距，会把盒子撑高而不是从中扣掉，与"给键盘让出空间"的目标一致，
-                    // 不是本次改动引入的新语义）。
-                    .padding(bottom: this.externalKeyboardInset)
+                    // With the profile photo expanded the page runs under the status bar.
+                    .padding(top: if (this.avatarExpanded) { getSafeAreaTop() + 4.0 } else { 4.0 }, bottom: 4)
+                    // Built when the search opens: give the field the focus and the keyboard.
+                    .onAppear({ =>
+                        FocusControl.requestFocus("settings_search_input")
+                    })
+
+                    // Recent searches and results share one scroll container (they are two
+                    // exclusive lists on iOS, SettingsSearchItem.swift:252/287).
+                    Scroll {
+                        Column {
+                            if (this.settingsSearchText.size == 0) {
+                                this.buildRecentSettingsSearch()
+                            } else {
+                                this.buildSearchResults()
+                            }
+                        }
+                        .width(100.percent)
+                        // The window is not resized for the keyboard: the content keeps its
+                        // height clear at the bottom (SettingsSearchItem.swift:551-563).
+                        .padding(bottom: this.externalKeyboardInset)
+                    }
+                    .springEdgesWhenScrollable()
+                    // A Scroll centres content shorter than itself; results start at the top.
+                    .align(Alignment.Top)
+                    .width(100.percent)
+                    .layoutWeight(1)
+                    .scrollBar(BarState.Auto)
                 }
-                .springEdgesWhenScrollable()
                 .width(100.percent)
                 .height(100.percent)
+                // The opaque background is on this full-size box, not on the content: with no
+                // recent searches the content is empty and would not cover the list.
                 .backgroundColor(this.presentation.cardColor)
-                .scrollBar(BarState.Auto)
             }
             }
             .layoutWeight(1)
@@ -2744,7 +2784,8 @@ public class SettingsPage {
         }
         .width(100.percent)
         .height(100.percent)
-        .backgroundColor(this.presentation.backgroundColor)
+        // The safe-area strips above and below take the search surface's colour while it is up.
+        .backgroundColor(if (this.externalSearchVisible) { this.presentation.cardColor } else { this.presentation.backgroundColor })
         .padding(top: if (this.avatarExpanded) { 0.0 } else { getSafeAreaTop() },
             bottom: getSafeAreaBottom())
         .onAreaChange({ _: Area, newArea: Area => this.settingsWidthVp = newArea.width.value })
