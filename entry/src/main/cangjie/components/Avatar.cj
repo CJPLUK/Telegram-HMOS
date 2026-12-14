@@ -113,8 +113,8 @@ public class Avatar {
 
     // F-4：优先级改为以 peerId 为先，对位源侧 calculateAvatarColors（AvatarNode.swift:75-88）——
     // 该路径上 explicitColorIndex 恒为 nil，普通 peer 一律走 peerId % 7；显式 avatarColor
-    // 覆盖分支是目标侧自造入口，源侧无对应物，仅为 peerId == 0 的两个既有调用点
-    // （ChatListSearchRecentPeersComponent.cj:74、ItemListPeerComponent.cj:84，均不传 peerId）
+    // 覆盖分支是目标侧自造入口，源侧无对应物，仅为 peerId == 0 的既有调用点
+    // （ItemListPeerComponent.cj:84，不传 peerId）
     // 保留现状行为，故降到第二优先级；不得提到第一优先级。
     private func derivedGradient(): (Int64, Int64) {
         if (this.peerId != 0) {

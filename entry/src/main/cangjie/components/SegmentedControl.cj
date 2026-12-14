@@ -27,8 +27,7 @@ import ohos.arkui.state_macro_manage.*
  *     @Link 要求数据源是同类型宏状态变量，会打断 StickersSettingsPage / AddContactPage
  *     的 Int64(...) 调用点；@State 不是父→子输入通道。S-141：@Prop 声明处不带初始值。
  *   - 其余基本类型 / 函数参数仍用普通 var + 默认值。
- *   - 段用 ForEach(this.segments, { title, index => ... }) 动态展开
- *     （对齐 ChatListSearchRecentPeersComponent 的 ForEach 用法）。
+ *   - 段用 ForEach(this.segments, { title, index => ... }) 动态展开。
  *   - custom @Component 实例化后不能直接链内置属性；调用方需外边距请外包 Column/Row。
  *   - build() 根节点是单个 Row 容器。颜色 / 判定抽出为辅助方法（不能在 build 用 let）。
  *   - 顶层名 SegmentedControl 避免与包级已有符号冲突（components 包内无同名）。

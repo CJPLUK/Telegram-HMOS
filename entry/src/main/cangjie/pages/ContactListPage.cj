@@ -26,22 +26,11 @@ import ohos_app_cangjie_entry.core.storage.{PresentationSnapshot, currentPresent
 // P2-128: 最近/常用 peer 横向条 — 数据来自 HorizontalPeerService.getRecentPeers()
 // P2-129: 选择模式 — @State selectionMode 区分单击进聊天 vs. 多选 peer
 
-// TC-0018 返修（§B1）：由 MainTabPage 在 tab bar 搜索圆钮激活 Contacts tab 时触发，对位
-// ContactsController.tabBarActivateSearch()/tabBarDeactivateSearch()。ContactListPage 同时是
-// 独立可路由的 @HybridComponentEntry 页面（如 openContactMenu/群聊建群等流程直接
-// routerPush("ContactListPage", ...) 零参构造），@Prop 要求父组件构造时提供初值、与该零参
-// 构造路径冲突（cjpm 编译期 argc 不匹配），故不用 @Prop——改用与 ChatRoomPage.cj:24-39
-// （requestChatSearchOnReturn/registerChatSearchHandler）同款的「模块级处理器注册 + host
-// 触发」通道：处理器直接改写子组件自身 @State（isSearching），真实响应式，无需跨组件传值。
-private var _contactsSearchActivateHandler: Option<() -> Unit> = None
+// The tab host (MainTabPage) ends the Contacts search through this when the search is left from
+// outside the page, by the system back gesture or by tapping the tab area. ContactListPage is
+// also a routable @HybridComponentEntry page built with no arguments, so this is a module-level
+// handler and not a @Prop; the handler writes the page's own @State.
 private var _contactsSearchDeactivateHandler: Option<() -> Unit> = None
-
-public func fireContactsSearchActivate(): Unit {
-    match (_contactsSearchActivateHandler) {
-        case Some(handler) => handler()
-        case None => ()
-    }
-}
 
 public func fireContactsSearchDeactivate(): Unit {
     match (_contactsSearchDeactivateHandler) {
@@ -50,8 +39,7 @@ public func fireContactsSearchDeactivate(): Unit {
     }
 }
 
-private func registerContactsSearchHandlers(activate: () -> Unit, deactivate: () -> Unit): Unit {
-    _contactsSearchActivateHandler = Some(activate)
+private func registerContactsSearchDeactivateHandler(deactivate: () -> Unit): Unit {
     _contactsSearchDeactivateHandler = Some(deactivate)
 }
 
@@ -81,7 +69,7 @@ public class ContactListPage {
     public var onSearchVisibilityChange: (Bool) -> Unit = { _visible => }
     // rework1 修复（D-142 required_fix #2）：ContactListPage 同时是 MainTabPage TabContent
     // 常驻单例 + routerPush("ContactListPage", "") 独立压栈打开的页面（ChatListPage.cj:
-    // 1144/1958「New Message」）。模块级 _contactsSearchActivateHandler/_contactsSearchDeactivateHandler
+    // 1144/1958「New Message」）。模块级 _contactsSearchDeactivateHandler
     // 只允许被"容器常驻实例"注册，独立压栈实例跳过 register，避免其在 pop 销毁后把模块级 handler
     // 永久劫持为悬挂闭包（见 dev_pattern.md D-142）。MainTabPage 直接实例化时显式传
     // isTabHosted: true；routerPush 走 ArkTS CJHybridComponent 零参桥接，无法传参，
@@ -495,24 +483,15 @@ public class ContactListPage {
     private func ensureLoaded(): Unit {
         if (this.loaded) { return }
         this.loaded = true
-        // TC-0018 返修（§B1）：注册 tab bar 搜索激活/退出处理器，供 MainTabPage 的
-        // activateSearchOnCurrentTab()/deactivateSearchOnCurrentTab() 在 Contacts tab 上触发。
-        // rework1 修复（D-142）：只有容器常驻实例（isTabHosted=true）才 register，独立
-        // routerPush 压栈打开的实例（isTabHosted 默认 false）跳过——避免其覆盖常驻实例的
-        // 绑定后又在 pop 销毁时留下悬挂闭包。
+        // Only the tab-hosted instance registers (D-142): a pushed instance would overwrite the
+        // binding and leave a dangling closure when it is popped.
         if (this.isTabHosted) {
-            registerContactsSearchHandlers(
-                { =>
-                    this.isSearching = true
-                    FocusControl.requestFocus("contacts_search_input")
-                },
-                { =>
-                    this.searchText = ""
-                    this.isSearching = false
-                    this.applyFilterAndSort()
-                    this.scheduleGlobalSearch("")
-                }
-            )
+            registerContactsSearchDeactivateHandler({ =>
+                this.searchText = ""
+                this.isSearching = false
+                this.applyFilterAndSort()
+                this.scheduleGlobalSearch("")
+            })
         }
         // S8-01：排序偏好持久化（iOS ContactsController.swift:196-222 从 contactSynchronizationSettings 读 sortOrder）
         this.sortMode = if (getContactsSortByPresence()) { 1 } else { 0 }
@@ -1710,8 +1689,6 @@ public class ContactListPage {
                             this.scheduleGlobalSearch("")
                             this.onSearchVisibilityChange(false)
                         },
-                        // TC-0018 返修（§B1）：tab bar 激活（fireContactsSearchActivate 处理器）
-                        // 与页内聚焦激活都写同一个 isSearching，走同一渲染分支
                         showCancel: this.isSearching
                     )
                 } else {

@@ -20,7 +20,6 @@ import ohos_app_cangjie_entry.utils.{chatOpenPerfBegin, chatOpenPerfMark}
 import ohos_app_cangjie_entry.viewmodels.*
 import ohos_app_cangjie_entry.components.ChatListItem
 import ohos_app_cangjie_entry.components.SkeletonRow
-import ohos_app_cangjie_entry.components.ChatListSearchRecentPeersComponent
 import ohos_app_cangjie_entry.components.ChatListSearchItemHeaderComponent
 import ohos_app_cangjie_entry.components.ItemListPeerActionComponent
 import ohos_app_cangjie_entry.components.ComposeButtonTooltip
@@ -212,14 +211,13 @@ public class ChatListPage {
     private func localized(key: String, fallback: String): String {
         return this.presentationStrings.getOr(key, fallback)
     }
+    // The host (MainTabPage) mirrors back that this tab is searching. The search field itself
+    // is this page's own, at the top of the search surface (buildDedicatedSearchSurface), and
+    // the query lives in searchKeyword; the host only hides the tab bar meanwhile and clears
+    // this flag when the search is left from outside the page (system back).
     @Prop @Watch[onExternalSearchVisibleChanged] var externalSearchVisible: Bool
-    // G1/G3/E5：Chats 搜索态下获焦的是 MainTabPage tab 栏里的搜索胶囊（tabbar_search_input），
-    // 其文本经此 @Prop 下发。此前本页只监听自己（被覆盖层挡住、从不获焦）的 SearchBar，
-    // 用户输入的查询从未触发本地过滤 / contacts.search / messages.searchGlobal。
-    // 对位 iOS ChatListSearchContainerNode.searchTextUpdated（边输边搜）。
-    @Prop @Watch[onExternalSearchQueryChanged] var externalSearchQuery: String
-    // 搜索态下软键盘高度（vp，MainTabPage KeyboardHeightChange 下发）：tab 栏搜索胶囊随键盘
-    // 抬起，搜索覆盖层底部占位要跟着抬，筛选条才能始终贴在胶囊上方。
+    // 搜索态下软键盘高度（vp，MainTabPage KeyboardHeightChange 下发）：the window is not resized
+    // for the keyboard, so the search surface keeps this much clear at its bottom.
     @Prop var externalKeyboardInset: Float64
     // ViewModel（负责服务器通信和数据管理）
     @State var viewModel: ChatListViewModel = ChatListViewModel()
@@ -2870,9 +2868,9 @@ public class ChatListPage {
     }
 
     /**
-     * 搜索态：本页自身入口（导航栏下 Search 胶囊 → showSearch）或 tab 栏搜索圆钮
-     * （MainTabPage → externalSearchVisible）任一激活即为搜索中。后者不会置 showSearch，
-     * 所以结果分区 / 镜像同步不能只看 showSearch。
+     * 搜索态：入口是导航栏下的 Search 胶囊（→ showSearch，并经 onSearchVisibilityChange 让宿主
+     * MainTabPage 置 externalSearchVisible、收起 tab 栏）。两个标志任一为真即为搜索中；
+     * 结果分区 / 镜像同步不能只看 showSearch。
      */
     func isSearchActive(): Bool {
         return this.showSearch || this.externalSearchVisible
@@ -2883,19 +2881,13 @@ public class ChatListPage {
             this.startSearchMirrorSync()
             return
         }
-        // tab 栏 ✕ / 点 tab 区退出：宿主已清空胶囊文本，这里复位本页搜索态。
+        // The host ended the search (system back): reset this page's search state.
         if (this.showSearch || this.searchKeyword.size > 0) {
             this.showSearch = false
             this.searchKeyword = ""
             this.viewModel.clearSearch()
         }
         this.stopSearchMirrorSync()
-    }
-
-    private func onExternalSearchQueryChanged(): Unit {
-        if (!this.isSearchActive()) { return }
-        if (this.externalSearchQuery == this.searchKeyword) { return }
-        this.updateDedicatedSearch(this.externalSearchQuery)
     }
 
     private func updateDedicatedSearch(value: String): Unit {
@@ -3009,74 +3001,33 @@ public class ChatListPage {
         }
     }
 
+    /**
+     * The search surface that covers the chat list while searching, laid out as on the Contacts
+     * tab: the search field with Cancel at the top, the filter strip under it, then the results.
+     * The field used to be the tab bar's capsule at the bottom of the screen, above the keyboard.
+     */
     @Builder
     func buildDedicatedSearchSurface() {
         Column {
-            if (this.downloadsPaneActive) {
-                Column {
-                    ChatListDownloadsPane(query: this.searchKeyword)
-                }
-                .width(100.percent)
-                .layoutWeight(1)
-            } else if (this.searchKeyword.isEmpty() && this.searchPane == "chats") {
-                Column {
-                    ChatListSearchRecentPeersComponent()
-                }
-                .width(100.percent)
-                .alignItems(HorizontalAlign.Start)
-                .padding(top: 16)
-                this.buildRecentSearchSection()
-            } else {
-                Column {
-                    this.buildListContent()
-                }
-                .width(100.percent)
-                .layoutWeight(1)
+            Column {
+                SearchBar(
+                    backArrow: false,
+                    text: this.searchKeyword,
+                    hint: this.localized("DialogList_SearchLabelCompact", "Search"),
+                    inputId: "chats_search_input",
+                    onChange: { value: String => this.updateDedicatedSearch(value) },
+                    onCancel: { => this.closeDedicatedSearch() },
+                    showCancel: true,
+                    loading: this.isSearchingMirror || this.isSearchingPeersMirror
+                )
             }
-
-            // 消息多选面板（iOS ChatListSearchMessageSelectionPanelNode：删除 / 分享 / 转发）
-            if (this.searchSelectionActive) {
-                Column {
-                    Row {
-                        Text(this.localized("Common_Cancel", "Cancel"))
-                            .fontSize(17)
-                            .fontColor(0x317AFF)
-                            .onClick({ _ => this.exitSearchSelection() })
-                        Blank().layoutWeight(1)
-                        Text("${this.searchSelectedKeys.size} ${this.localized("Common_Selected", "Selected")}")
-                            .fontSize(15)
-                            .fontColor(this.presentation.textColor)
-                        Blank().layoutWeight(1)
-                        Text(" ").width(52)
-                    }
-                    .width(100.percent)
-                    .height(36)
-                    .padding(left: 16, right: 16)
-                    .alignItems(VerticalAlign.Center)
-                    Row {
-                        Image(@r(app.media.clist_ic_delete))
-                            .width(24).height(24)
-                            .fillColor(if (this.searchSelectedKeys.isEmpty()) { 0xC7C7CC } else { 0x317AFF })
-                            .onClick({ _ => this.deleteSearchSelection() })
-                        Blank().layoutWeight(1)
-                        Image(@r(app.media.misc_ic_share))
-                            .width(24).height(24)
-                            .fillColor(if (this.searchSelectedKeys.isEmpty()) { 0xC7C7CC } else { 0x317AFF })
-                            .onClick({ _ => this.shareSearchSelection() })
-                        Blank().layoutWeight(1)
-                        Image(@r(app.media.chatroom_ic_forward))
-                            .width(24).height(24)
-                            .fillColor(if (this.canForwardSearchSelection()) { 0x317AFF } else { 0xC7C7CC })
-                            .onClick({ _ => this.forwardSearchSelection() })
-                    }
-                    .width(100.percent)
-                    .height(48)
-                    .padding(left: 24, right: 24)
-                    .alignItems(VerticalAlign.Center)
-                }
-                .width(100.percent)
-                .backgroundColor(this.presentation.navBarColor)
-            }
+            .width(100.percent)
+            .padding(top: 4, bottom: 4)
+            // The surface is built when the search opens; hand the focus (and the keyboard) to
+            // its field at once, as tapping the Contacts field does.
+            .onAppear({ =>
+                FocusControl.requestFocus("chats_search_input")
+            })
 
             Scroll {
                 Row {
@@ -3164,46 +3115,73 @@ public class ChatListPage {
             .width(100.percent)
             .height(48)
 
-            if (this.externalSearchVisible) {
-                // tab 栏搜索胶囊（MainTabPage.floatingTabBar）占据这条底带并持有焦点；本页不叠
-                // 第二个输入框，只留与它等高的占位，让筛选条整条落在胶囊之上。占位必须与
-                // floatingTabBar 的真实占位一致：72 定高 + margin(bottom: 底部安全区 + 搜索态键盘高度)。
-                // 此前固定 68：比胶囊带矮了 4 + 安全区，胶囊（responseRegion 56 高）压住筛选条下半截，
-                // 点 Media/Links/... 和横向拖动都落到胶囊输入框上。
-                // iOS 同样把筛选条放在底部搜索框上方、随键盘抬起（ChatListSearchContainerNode
-                // filterContainerNode 布局在 inputHeight 之上）。
-                Row {}
-                    .width(100.percent)
-                    .height(72.0 + getSafeAreaBottom() + (if (this.externalKeyboardInset > 0.0) { this.externalKeyboardInset } else { 0.0 }))
-            } else {
-            Row {
+            if (this.downloadsPaneActive) {
                 Column {
-                    SearchBar(
-                        backArrow: false,
-                        text: this.searchKeyword,
-                        hint: this.localized("DialogList_SearchLabelCompact", "Search"),
-                        onChange: { value: String => this.updateDedicatedSearch(value) },
-                        onCancel: { => this.closeDedicatedSearch() },
-                        showCancel: false,
-                        loading: this.isSearchingMirror || this.isSearchingPeersMirror
-                    )
+                    ChatListDownloadsPane(query: this.searchKeyword)
                 }
+                .width(100.percent)
                 .layoutWeight(1)
-                Text("×")
-                    .fontSize(30)
-                    .fontColor(this.presentation.textColor)
-                    .width(44)
-                    .height(44)
-                    .borderRadius(22)
-                    .backgroundColor(this.presentation.backgroundColor)
-                    .textAlign(TextAlign.Center)
-                    .margin(right: 12)
-                    .onClick({ _ => this.closeDedicatedSearch() })
+            } else if (this.searchKeyword.isEmpty() && this.searchPane == "chats") {
+                // An empty query shows the recent searches only. A strip above them used to show
+                // the avatar of the single most recent chat, alone at the top of the page.
+                this.buildRecentSearchSection()
+            } else {
+                Column {
+                    this.buildListContent()
+                }
+                .width(100.percent)
+                .layoutWeight(1)
             }
-            .width(100.percent)
-            .alignItems(VerticalAlign.Center)
-            .padding(bottom: 8.0 + getSafeAreaBottom())
+
+            // 消息多选面板（iOS ChatListSearchMessageSelectionPanelNode：删除 / 分享 / 转发）
+            if (this.searchSelectionActive) {
+                Column {
+                    Row {
+                        Text(this.localized("Common_Cancel", "Cancel"))
+                            .fontSize(17)
+                            .fontColor(0x317AFF)
+                            .onClick({ _ => this.exitSearchSelection() })
+                        Blank().layoutWeight(1)
+                        Text("${this.searchSelectedKeys.size} ${this.localized("Common_Selected", "Selected")}")
+                            .fontSize(15)
+                            .fontColor(this.presentation.textColor)
+                        Blank().layoutWeight(1)
+                        Text(" ").width(52)
+                    }
+                    .width(100.percent)
+                    .height(36)
+                    .padding(left: 16, right: 16)
+                    .alignItems(VerticalAlign.Center)
+                    Row {
+                        Image(@r(app.media.clist_ic_delete))
+                            .width(24).height(24)
+                            .fillColor(if (this.searchSelectedKeys.isEmpty()) { 0xC7C7CC } else { 0x317AFF })
+                            .onClick({ _ => this.deleteSearchSelection() })
+                        Blank().layoutWeight(1)
+                        Image(@r(app.media.misc_ic_share))
+                            .width(24).height(24)
+                            .fillColor(if (this.searchSelectedKeys.isEmpty()) { 0xC7C7CC } else { 0x317AFF })
+                            .onClick({ _ => this.shareSearchSelection() })
+                        Blank().layoutWeight(1)
+                        Image(@r(app.media.chatroom_ic_forward))
+                            .width(24).height(24)
+                            .fillColor(if (this.canForwardSearchSelection()) { 0x317AFF } else { 0xC7C7CC })
+                            .onClick({ _ => this.forwardSearchSelection() })
+                    }
+                    .width(100.percent)
+                    .height(48)
+                    .padding(left: 24, right: 24)
+                    .alignItems(VerticalAlign.Center)
+                }
+                .width(100.percent)
+                .backgroundColor(this.presentation.navBarColor)
             }
+
+            // The window is not resized for the keyboard: keep its height clear below the
+            // results, or the home indicator's when the keyboard is down.
+            Row {}
+                .width(100.percent)
+                .height(if (this.externalKeyboardInset > 0.0) { this.externalKeyboardInset } else { getSafeAreaBottom() })
         }
         .width(100.percent)
         .height(100.percent)
@@ -3385,9 +3363,11 @@ public class ChatListPage {
                         .fontSize(17)
                         .fontColor(0x8E8E93)
                 }
-                .width(384)
+                // The field is inset from the screen edges and fully rounded, as on iOS. It used
+                // to be a fixed 384 vp wide, edge to edge on a 388 vp screen, with 10 vp corners.
+                .width(100.percent)
                 .height(36)
-                .borderRadius(10)
+                .borderRadius(18)
                 .backgroundColor(this.presentation.backgroundColor)
                 .justifyContent(FlexAlign.Center)
                 .alignItems(VerticalAlign.Center)
@@ -3399,7 +3379,7 @@ public class ChatListPage {
             }
             .width(100.percent)
             .backgroundColor(this.presentation.navBarColor)
-            .padding(left: 8, right: 8, bottom: 8)
+            .padding(left: 16, right: 16, bottom: 8)
             .alignItems(HorizontalAlign.Center)
 
             // P2-108: 连接状态 header（Connecting / Updating / Waiting for network）
