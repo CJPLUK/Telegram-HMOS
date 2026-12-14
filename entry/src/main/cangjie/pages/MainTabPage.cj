@@ -1207,6 +1207,15 @@ public class MainTabPage {
      * `.offset(x: -9, y: 5)`：itemW=65（`.width(65)`）⇒ 源公式 x_right = floor(65/2)+24 = 56，
      * 距右边缘 65-56=9 ⇒ `TopEnd` 对齐后角标右边缘贴 Stack 右边缘，`-9` 左移到 56，
      * 宽度增加时向左生长，与源侧一致；y=5 不变。
+     *
+     * Centring of the badge's text (all four builders, same values):
+     * - Horizontally the text is centred in the badge. A one-character badge is narrower than
+     *   the 16 vp minimum width, and with the default start alignment the character sat at the
+     *   left of the padded box: the "!" was 1.5 vp left of the circle's centre.
+     * - Vertically the text is laid out by its line box, and at 13 fp the middle of the digits
+     *   and of "!" is about 0.6 vp above the middle of that box. The 1 vp of padding goes above
+     *   the text to bring it down onto the centre; it used to be below, which put the character
+     *   1.1 vp too high.
      */
     @Builder
     func contactsTabBadge() {
@@ -1214,7 +1223,8 @@ public class MainTabPage {
             Text(this.badgeContacts)
                 .fontSize(13)
                 .fontColor(0xFFFFFF)
-                .padding(left: 5, right: 5, top: 0, bottom: 1)
+                .textAlign(TextAlign.Center)
+                .padding(left: 5, right: 5, top: 1, bottom: 0)
                 .backgroundColor(0xFF3B30)
                 .borderRadius(8)
                 .constraintSize(minWidth: 16)
@@ -1228,7 +1238,8 @@ public class MainTabPage {
             Text(this.badgeCalls)
                 .fontSize(13)
                 .fontColor(0xFFFFFF)
-                .padding(left: 5, right: 5, top: 0, bottom: 1)
+                .textAlign(TextAlign.Center)
+                .padding(left: 5, right: 5, top: 1, bottom: 0)
                 .backgroundColor(0xFF3B30)
                 .borderRadius(8)
                 .constraintSize(minWidth: 16)
@@ -1242,7 +1253,8 @@ public class MainTabPage {
             Text(this.badgeChats)
                 .fontSize(13)
                 .fontColor(0xFFFFFF)
-                .padding(left: 5, right: 5, top: 0, bottom: 1)
+                .textAlign(TextAlign.Center)
+                .padding(left: 5, right: 5, top: 1, bottom: 0)
                 .backgroundColor(0xFF3B30)
                 .borderRadius(8)
                 .constraintSize(minWidth: 16)
@@ -1256,7 +1268,8 @@ public class MainTabPage {
             Text(this.badgeSettings)
                 .fontSize(13)
                 .fontColor(0xFFFFFF)
-                .padding(left: 5, right: 5, top: 0, bottom: 1)
+                .textAlign(TextAlign.Center)
+                .padding(left: 5, right: 5, top: 1, bottom: 0)
                 .backgroundColor(0xFF3B30)
                 .borderRadius(8)
                 .constraintSize(minWidth: 16)
